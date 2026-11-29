@@ -2503,9 +2503,15 @@ function renderFotos(){const g=$('rgFotos');if(!g)return;
   g.innerHTML=FOTOS.map((d,i)=>`<div class="ft"><img src="${d}" alt="foto ${i+1}"><button type="button" onclick="quitarFoto(${i})">✕</button></div>`).join('');
   const b=$('rgFotoBtn');b.style.display=FOTOS.length>=3?'none':'';b.textContent=FOTOS.length?`📷 Agregar otra (${FOTOS.length}/3)`:'📷 Agregar foto';}
 function fotoIc(r){return r&&r.nf?`<span class="foto-ic" onclick="verFotos('${r.id}')">📷 ${r.nf}</span>`:'';}
+let _fotoDl={n:'',imgs:[]};
+function bajarFoto(i){const d=_fotoDl.imgs[i];if(!d)return;const a=document.createElement('a');a.href=d;a.download=`${_fotoDl.n}_${i+1}.jpg`;document.body.appendChild(a);a.click();document.body.removeChild(a);}
+function bajarFotos(){_fotoDl.imgs.forEach((_,i)=>setTimeout(()=>bajarFoto(i),i*500));}
 async function verFotos(id){modal('<h3>📷 Fotos del retiro</h3><div class="sub">Cargando…</div>');
-  try{const d=await DB.get('fotos/'+id);
-    modal('<h3>📷 Fotos del retiro</h3><div class="foto-vis">'+((d&&d.imgs||[]).map(x=>`<img src="${x}" alt="foto del retiro">`).join('')||'<div class="mut center" style="padding:16px">No hay fotos para este retiro (aún se están enviando o no se guardaron).</div>')+'</div><button class="btn ghost block" onclick="closeModal()">Cerrar</button>');
+  try{const d=await DB.get('fotos/'+id);const imgs=(d&&d.imgs)||[];
+    const r=(S.regs||[]).find(x=>x.id===id)||{};const lim=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    _fotoDl={n:['Retiro',lim(r.cliente?.nom||'cliente'),lim(COB_BY_ID[r.cob]?.corto||r.cob||''),(r.dia||'').split('-').reverse().join('-')].filter(Boolean).join('_'),imgs};
+    const sup=S.rol==='sup';
+    modal('<h3>📷 Fotos del retiro</h3><div class="foto-vis">'+(imgs.map((x,i)=>`<img src="${x}" alt="foto del retiro">${sup?`<div style="margin:-4px 0 12px"><button class="btn ghost sm" onclick="bajarFoto(${i})">⬇ Descargar foto ${i+1}</button></div>`:''}`).join('')||'<div class="mut center" style="padding:16px">No hay fotos para este retiro (aún se están enviando o no se guardaron).</div>')+'</div><div style="display:flex;gap:8px;justify-content:flex-end">'+(sup&&imgs.length>1?'<button class="btn gold" onclick="bajarFotos()">⬇ Descargar todas</button>':'')+'<button class="btn ghost" onclick="closeModal()">Cerrar</button></div>');
   }catch(e){console.error(e);modal('<h3>📷 Fotos del retiro</h3><div class="mut" style="padding:12px 0">No se pudieron cargar las fotos ('+esc(e.code||e.message||'error')+').</div><button class="btn ghost block" onclick="closeModal()">Cerrar</button>');}}
 function preRegistrar(){const mt=+$('rgMonto').value;const dia=$('rgFecha').value||hoyYMD();
   if(!cliSel||!cliSel.sel||!cliSel.sel.size)return toast('🔎 Busca el cliente y selecciona el crédito que retiraste');if(!(mt>0))return toast('🔎 Busca el cliente y selecciona el crédito que retiraste');if(cliSel&&cliSel.creds.length>1&&!cliSel.sel.size)return toast('Selecciona al menos un crédito del cliente');if(mt>50000)return toast('Revisa el monto');if(dia>hoyYMD())return toast('La fecha no puede ser futura');
