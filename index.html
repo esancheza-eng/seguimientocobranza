@@ -462,6 +462,13 @@ canvas{max-width:100%}
   <div class="card" style="margin-top:14px"><h3>Cobro por día y cobrador</h3><div class="sub">Lo cobrado entre cortes (total del día)</div><div class="tw"><table id="tbCeDia"></table></div></div>
 </section>
 
+<section class="sec" id="s-comis">
+  <div class="card"><div class="ch"><div><h3>🏆 Meta comisiones por cobrador</h3><div class="sub" id="cmSub"></div></div></div>
+    <div class="sumrow" id="cmSum"></div>
+    <div class="tw"><table id="tbComis"></table></div>
+    <div class="xs mut" style="margin-top:10px">El perfil de cada cobrador se puede cambiar aquí mismo (queda guardado y lo ve el cobrador). Nivel según el último corte de mora proyectada; "falta" = puntos porcentuales y dinero (sobre el saldo inicial) para subir al siguiente nivel.</div></div>
+</section>
+
 <section class="sec" id="s-gest">
   <div class="card"><div class="ch"><div><h3>📝 Gestiones de cobranza</h3><div class="sub" id="gSub">Sube el archivo gestiones_cobranza.csv en "Cargar datos" (tarjeta 5).</div></div></div>
     <div class="grid g4" id="gKpis"></div></div>
@@ -614,6 +621,7 @@ canvas{max-width:100%}
   <div id="cAlerta"></div>
   <div class="card" id="cMetaMora" style="margin-bottom:14px;border-left:5px solid var(--purple)"></div>
   <div class="card" id="cPulso" style="margin-bottom:14px;border-left:5px solid #2563eb"></div>
+  <div class="card" id="cComis" style="margin-bottom:14px;border-left:5px solid #d97706"></div>
   <div class="card" id="cCobro" style="margin-bottom:14px;border-left:5px solid var(--ok)"></div>
   <div class="card" id="cSistema" style="margin-bottom:14px;border-left:5px solid var(--gold)"></div>
   <div class="cob-hero" id="cHero"></div>
@@ -1075,13 +1083,13 @@ function boot(){
 /* =====================================================================
    NAVEGACIÓN
    ===================================================================== */
-const TABS_SUP=[['s-resumen','📊 Resumen'],['c-inicio','👤 Avance por cobrador'],['s-metas','🎯 Metas y semanas'],['s-retiros','💸 Retiros'],['s-refis','🔁 Refinanciamientos'],['s-mora','📈 Mora proyectada'],['s-cobro','💵 Cobro efectivo'],['s-gest','📝 Gestiones'],['s-listado','📋 Listado'],['s-registros','🧾 Registros'],['s-cargar','⬆️ Cargar datos'],['s-equipo','👥 Equipo'],['s-estrat','🎯 Estrategias']];
+const TABS_SUP=[['s-resumen','📊 Resumen'],['c-inicio','👤 Avance por cobrador'],['s-metas','🎯 Metas y semanas'],['s-retiros','💸 Retiros'],['s-refis','🔁 Refinanciamientos'],['s-mora','📈 Mora proyectada'],['s-cobro','💵 Cobro efectivo'],['s-gest','📝 Gestiones'],['s-listado','📋 Listado'],['s-comis','🏆 Comisiones'],['s-registros','🧾 Registros'],['s-cargar','⬆️ Cargar datos'],['s-equipo','👥 Equipo'],['s-estrat','🎯 Estrategias']];
 const TABS_COB=[['c-inicio','🏠 Mi avance'],['c-registrar','➕ Registrar'],['c-cartera','📋 Mi cartera'],['c-mora','📈 Mi mora'],['c-estrat','🎯 Estrategias']];
 let tabActual='';
 function goTab(id){tabActual=id;document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id===id));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo({top:0});renderTab(id);}
 function renderTab(id){
-  const f={'s-resumen':renderResumen,'s-metas':renderMetas,'s-retiros':renderRetiros,'s-refis':renderRefis,'s-mora':renderMora,'s-cobro':renderCobro,'s-gest':renderGest,'s-listado':renderListado,'s-registros':renderRegs,'s-cargar':()=>{renderEstado();alInit();},'s-equipo':renderEquipo,'s-estrat':renderSEstrat,
+  const f={'s-resumen':renderResumen,'s-metas':renderMetas,'s-retiros':renderRetiros,'s-refis':renderRefis,'s-mora':renderMora,'s-cobro':renderCobro,'s-gest':renderGest,'s-listado':renderListado,'s-comis':renderComis,'s-registros':renderRegs,'s-cargar':()=>{renderEstado();alInit();},'s-equipo':renderEquipo,'s-estrat':renderSEstrat,
     'c-inicio':()=>S.rol==='sup'?renderCInicioSup():renderCInicio(),'c-registrar':()=>{},'c-cartera':renderCCartera,'c-mora':renderCMora,'c-estrat':renderCEstrat}[id];
   try{f&&f();}catch(e){console.error(e);}
 }
@@ -1115,7 +1123,7 @@ async function cambiarMes(m){S.mes=m;S.unsub.forEach(f=>{try{f()}catch(e){}});S.
    CARGA DE DATOS
    ===================================================================== */
 async function cargarSup(){
-  S.unsub.push(DB.listen('metas',[],docs=>{const d=docs.find(x=>x.id===S.mes);S.metas=d?d.cobs:null;S.libresMes=d&&d.libres?d.libres:null;if(['s-resumen','s-metas','s-mora','c-inicio'].includes(tabActual))renderTab(tabActual);}));
+  S.unsub.push(DB.listen('metas',[],docs=>{const d=docs.find(x=>x.id===S.mes);S.metas=d?d.cobs:null;S.libresMes=d&&d.libres?d.libres:null;S.perfiles=(docs.find(x=>x.id==='perfiles')||{}).p||null;if(['s-resumen','s-metas','s-mora','c-inicio','s-comis'].includes(tabActual))renderTab(tabActual);}));
   S.unsub.push(DB.listen('registros',[['mes','==',S.mes]],docs=>{S.regs=docs;if(['s-resumen','s-metas','s-registros','s-retiros','c-inicio'].includes(tabActual))renderTab(tabActual);}));
   const [ls,rf,mo,es,eq,lh,rh,ce]=await Promise.all([DB.list('listado'),DB.list('refis'),DB.list('mora'),DB.get('config/estado'),DB.list('equipo'),DB.list('listadoresumen'),DB.list('refishist'),DB.list('cobro')]).catch(e=>{console.error(e);return [[],[],[],null,[],[],[],[]];});
   S.cobro=(ce||[]).sort((a,b)=>a.id.localeCompare(b.id));
@@ -1135,7 +1143,7 @@ function marcarAcceso(){if(S.rol!=='cob'||!S.cob)return;const t=Date.now();if(t-
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')marcarAcceso();});
 async function cargarCob(){
   const id=S.cob;marcarAcceso();
-  S.unsub.push(DB.listen('metas',[],docs=>{const d=docs.find(x=>x.id===S.mes);S.metas=d?d.cobs:null;S.libresMes=d&&d.libres?d.libres:null;if(tabActual==='c-inicio')renderCInicio();}));
+  S.unsub.push(DB.listen('metas',[],docs=>{const d=docs.find(x=>x.id===S.mes);S.metas=d?d.cobs:null;S.libresMes=d&&d.libres?d.libres:null;S.perfiles=(docs.find(x=>x.id==='perfiles')||{}).p||null;if(tabActual==='c-inicio')renderCInicio();}));
   S.unsub.push(DB.listen('registros',[['cob','==',id],['mes','==',S.mes]],docs=>{S.regs=docs;if(tabActual==='c-inicio')renderCInicio();}));
   S.unsub.push(DB.listen('estrategias',[],docs=>{S.estrat=docs.find(d=>d.id==='actual')||null;S.aviso=(docs.find(d=>d.id==='actual')||{}).aviso||null;if(tabActual==='c-estrat')renderCEstrat();mostrarAviso();}));
   S.unsub.push(DB.listen('alertas',[['cob','==',id]],docs=>{S.alerta=docs[0]||null;renderCAlerta();}));
@@ -2296,6 +2304,60 @@ function pulsoChart(chartId,r){mkChart(chartId,{data:{labels:r.dias.map(x=>x.d.s
 function pulToggle(t,fn){return `<div class="chips" style="margin:0"><span class="chip ${t==='L'?'on':''}" onclick="${fn}('L')">✅ Libera</span><span class="chip ${t==='C'?'on':''}" onclick="${fn}('C')">🛡️ Contiene total</span></div>`;}
 /* cobrador */
 function setPulCob(t){PUL_T_COB=t;if(S.rol==='sup'){renderCInicioSup();return;}renderCPulso();}
+/* =====================================================================
+   META COMISIONES · perfiles (Élite / Sólido / Desarrollo / Base) y niveles 1-4
+   Umbrales mínimos de cada nivel (en %) para Libera y Contiene Total.
+   Perfil por cobrador: por defecto el de octubre 2026; el supervisor lo cambia en la pestaña Comisiones (se guarda en metas/perfiles).
+   ===================================================================== */
+const PERFILES={
+  ELITE:{n:'Élite',L:[30.14,27.60,26.25],C:[65.63,56.88,54.95]},
+  SOLIDO:{n:'Sólido',L:[24.19,23.55,22.14],C:[50.36,49.02,46.91]},
+  DESARROLLO:{n:'Desarrollo',L:[20.26,19.39,18.48],C:[44.09,42.81,41.26]},
+  BASE:{n:'Base',L:[20.26,19.39,18.48],C:[44.09,42.81,41.26]}};
+const PERFIL_DEF={aguilar:'DESARROLLO',aviles:'DESARROLLO',neder:'DESARROLLO',millan:'DESARROLLO',olaya:'DESARROLLO',paredes:'DESARROLLO',
+  ortega:'BASE',carranza:'BASE',jara:'BASE',guillermo:'BASE',chavez:'BASE',mendoza:'BASE',villarreal:'SOLIDO',mosquera:'SOLIDO'};
+const NIV_COL={1:['#166534','#dcfce7'],2:['#3f6212','#ecfccb'],3:['#92400e','#fef3c7'],4:['#991b1b','#fee2e2']};
+function perfilDe(id){const k=(S.perfiles&&S.perfiles[id])||PERFIL_DEF[id]||'';return PERFILES[k]?k:'';}
+/* nivel (1 = mejor) de un valor (ratio) según los 3 umbrales del perfil */
+function nivelDe(v,th){if(v==null)return null;const x=Math.round(v*10000)/100;return x>=th[0]?1:x>=th[1]?2:x>=th[2]?3:4;}
+/* datos de comisión de un cobrador a partir de sus cortes de mora {fecha:[filas]} */
+function comisCalc(moraCob,perfil){const P=PERFILES[perfil];if(!P)return null;
+  const dias=Object.keys(moraCob||{}).sort();let f=null,d=null;
+  for(let i=dias.length-1;i>=0;i--){const t=(moraCob[dias[i]]||[]).find(x=>x.cal==='Total');if(t&&t.si){f=t;d=dias[i];break;}}
+  if(!f)return null;const p=pctsF(f);
+  const mk=(v,th)=>{const n=nivelDe(v,th);const sig=n>1?th[n-2]:null;const falta=sig!=null?Math.max(0,sig-Math.round(v*10000)/100):0;
+    return {v,n,th,sig,faltaPP:falta,faltaUSD:sig!=null?falta/100*f.si:0};};
+  return {d,si:f.si,P,L:mk(p.pl,P.L),C:mk(p.pct,P.C)};}
+function nivBadge(n){if(!n)return '<span class="mut">—</span>';const c=NIV_COL[n];return `<span class="badge" style="background:${c[1]};color:${c[0]};font-weight:800">Nivel ${n}</span>`;}
+function comisBloque(tit,ic,o,P,key){
+  const th=o.th,rng=[`${fmt(th[0],2)} % o más`,`${fmt(th[1],2)} – ${fmt(th[0]-0.01,2)} %`,`${fmt(th[2],2)} – ${fmt(th[1]-0.01,2)} %`,`menos de ${fmt(th[2],2)} %`];
+  const orden=[4,3,2,1];
+  const cajas=orden.map(n=>{const c=NIV_COL[n],on=o.n===n;return `<div style="flex:1;min-width:0;text-align:center;padding:8px 3px;border-radius:10px;background:${c[1]};color:${c[0]};border:${on?'3px solid '+c[0]:'1px solid transparent'};${on?'box-shadow:0 2px 8px rgba(0,0,0,.18);':'opacity:.78;'}"><div style="font-weight:800;font-size:13px">N${n}</div><div style="font-size:11px;line-height:1.25;margin-top:2px">${rng[n-1]}</div>${on?'<div style="font-size:11px;font-weight:800;margin-top:3px">● Estás aquí</div>':''}</div>`;}).join('');
+  const msg=o.n===1?'<div class="b" style="color:#166534;margin-top:8px">🎉 ¡Ya estás en el nivel más alto!</div>'
+    :`<div style="margin-top:8px;font-size:13.5px">Para <b>Nivel ${o.n-1}</b> necesitas <b>${fmt(o.sig,2)} %</b> · te faltan <b>${fmt(o.faltaPP,2)} pp</b> ≈ <b>${m0(o.faltaUSD)}</b> en ${key==='L'?'Libera':'Contiene total'}</div>`;
+  return `<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="b" style="color:var(--navy);font-size:15px">${ic} ${tit}</div><div><span class="b" style="font-size:22px;color:var(--navy)">${pctTxt(o.v,2)}</span> ${nivBadge(o.n)}</div></div>
+    <div style="display:flex;gap:6px;margin-top:8px">${cajas}</div>${msg}</div>`;}
+function renderCComision(){const box=$('cComis');if(!box)return;
+  if(!S.cob||S.cob==='__ALL'){box.innerHTML='';box.style.display='none';return;}box.style.display='';
+  const pk=perfilDe(S.cob);
+  if(!pk){box.innerHTML='<h3>🏆 META COMISIONES</h3><div class="sub">Tu supervisor aún no te asigna un perfil.</div>';return;}
+  const r=comisCalc(S.moraCob,pk);
+  if(!r){box.innerHTML=`<h3>🏆 META COMISIONES</h3><div class="sub">Perfil <b>${PERFILES[pk].n}</b> · aparecerá cuando tu supervisor cargue la mora proyectada.</div>`;return;}
+  box.innerHTML=`<h3>🏆 META COMISIONES</h3><div class="sub">Perfil <b>${r.P.n}</b> · corte ${dmy(r.d)} · saldo inicial ${m0(r.si)}</div>`+comisBloque('LIBERA','✅',r.L,r.P,'L')+comisBloque('CONTIENE TOTAL','🛡️',r.C,r.P,'C');}
+/* ---- supervisor ---- */
+async function setPerfil(id,k){const p={};COBS.forEach(c=>p[c.id]=perfilDe(c.id));p[id]=k;S.perfiles=p;
+  try{await DB.set('metas/perfiles',{p,actualizado:Date.now()});toast('✅ Perfil guardado');}catch(e){console.error(e);toast('No se pudo guardar el perfil: '+(e.code||e.message));}
+  renderComis();}
+function renderComis(){const tb=$('tbComis');if(!tb)return;
+  const filas=COBS.map(c=>{const pk=perfilDe(c.id),r=pk?comisCalc(svDatos(c.id).moraCob,pk):null;return {c,pk,r};});
+  const ult=filas.map(x=>x.r&&x.r.d).filter(Boolean).sort().pop();
+  $('cmSub').textContent=ult?`Último corte de mora: ${dmy(ult)} · ${COBS.length} cobradores`:'Aún no hay mora proyectada cargada';
+  const cnt=(k)=>[1,2,3,4].map(n=>filas.filter(x=>x.r&&x.r[k].n===n).length);const cl=cnt('L'),cc=cnt('C');
+  $('cmSum').innerHTML=`<div class="s">Libera · N1 / N2 / N3 / N4<b>${cl.join(' / ')}</b></div><div class="s">Contiene total · N1 / N2 / N3 / N4<b>${cc.join(' / ')}</b></div>`;
+  const cel=(o)=>o?`<td class="num b">${pctTxt(o.v,2)}</td><td class="center">${nivBadge(o.n)}</td><td class="sm">${o.n===1?'<span style="color:#166534;font-weight:700">Nivel máximo</span>':`N${o.n-1}: ${fmt(o.faltaPP,2)} pp<div class="xs mut">≈ ${m0(o.faltaUSD)}</div>`}</td>`:'<td class="mut center" colspan="3">sin corte</td>';
+  const opts=k=>Object.entries(PERFILES).map(([v,P])=>`<option value="${v}"${v===k?' selected':''}>${P.n}</option>`).join('');
+  tb.innerHTML='<thead><tr><th>Cobrador</th><th>Perfil</th><th class="num">% Libera</th><th class="center">Nivel</th><th>Falta p/ subir</th><th class="num">% Cont. total</th><th class="center">Nivel</th><th>Falta p/ subir</th></tr></thead><tbody>'+
+    filas.map(x=>`<tr><td class="cobn nowrap">${esc(x.c.corto)}</td><td><select class="inp" style="width:auto;padding:4px 8px" onchange="setPerfil('${x.c.id}',this.value)">${x.pk?'':'<option value="">— elegir —</option>'}${opts(x.pk)}</select></td>${x.r?cel(x.r.L)+cel(x.r.C):'<td class="mut center" colspan="6">sin corte o sin perfil</td>'}</tr>`).join('')+'</tbody>';}
 function renderCPulso(){const box=$('cPulso');if(!box)return;const r=pulsoCalc(S.moraCob,S.mes,S.cob,PUL_T_COB);
   if(!r){box.innerHTML='<h3>📊 Mi pulso diario</h3><div class="sub">Aparecerá cuando tu supervisor cargue la mora proyectada del mes.</div>';return;}
   box.innerHTML=`<h3>📊 Mi pulso diario de recuperación</h3><div class="sub">Cuánto recuperaste en cada corte frente a lo que necesitas por día · corte ${dmy(r.u.d)}</div>`+pulsoHTML(r,PUL_T_COB,'chCPulso',pulToggle(PUL_T_COB,'setPulCob'));
@@ -2329,7 +2391,7 @@ function renderCGest(){const id=S.cob,arr=S.gest[id]||[];const q=calidadDe(arr);
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;background:#fef2f2;border-radius:12px;padding:12px"><div><div class="xs b" style="color:#991b1b">🚫 CLIENTES SIN GESTIONAR</div><div style="font:800 24px Montserrat,Inter,sans-serif;color:#991b1b">${sin.length} <span style="font-size:14px">de ${cl.length}</span></div><div class="xs mut">saldo ${m0(sin.reduce((t,x)=>t+x.sc,0))}</div></div>
     <button class="btn red sm" onclick="cView='singes';cPage=0;goTab('c-cartera')">Ver lista</button></div>`;}
 function renderCInicio(){
-  renderCMetaMora();renderCPulso();renderCCobro();
+  renderCMetaMora();renderCPulso();renderCComision();renderCCobro();
   const id=S.cob,c=COB_BY_ID[id],m=metaDe(id),mes=S.mes,ag=agregRegs(S.regs,mes)[id],dm=diasMes(mes),dt=diaTranscurrido(mes),ritmo=dt/dm,rest=Math.max(1,dm-dt+1);
   const pr=m.rm?ag.ret/m.rm:0,pf=m.fm?ag.refi/m.fm:0;
   const falR=Math.max(0,m.rm-ag.ret),falF=Math.max(0,m.fm-ag.refi);
