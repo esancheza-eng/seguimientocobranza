@@ -1476,8 +1476,13 @@ function filtrarVista(arr,view){
 }
 function sumHtml(arr){const s1=arr.filter(x=>SIE(x)===1).length,s2=arr.filter(x=>SIE(x)===2).length,s3=arr.filter(x=>SIE(x)===3).length;
   return `<div class="s">Clientes<b>${fmt(arr.length,0)}</b></div><div class="s">Saldo crédito<b>${m0(arr.reduce((a,x)=>a+x.sc,0))}</b></div><div class="s">Cuota vencida (fecha antigua)<b>${m0(arr.reduce((a,x)=>a+x.cv,0))}</b></div><div class="s">Valor cuota (suma)<b>${m0(arr.reduce((a,x)=>a+(x.vc||0),0))}</b></div><div class="s">Siembra 1 · 2 · 3<b>${s1} · ${s2} · ${s3}</b></div><div class="s">Deteriora<b>${arr.filter(x=>x.rod==='Deteriora').length}</b></div>`;}
+function copiarCed(c){c=String(c||'');const ok=()=>toast('📋 Cédula copiada: '+c);
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(c).then(ok).catch(()=>copiarCedAlt(c,ok));return;}}catch(e){}
+  copiarCedAlt(c,ok);}
+function copiarCedAlt(c,ok){const t=document.createElement('textarea');t.value=c;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){toast('No se pudo copiar');}document.body.removeChild(t);}
+const btnCopiar=c=>c?` <button type="button" class="btn ghost sm" style="padding:1px 7px;font-size:12px" title="Copiar cédula" onclick="event.stopPropagation();copiarCed('${esc(c)}')">📋 Copiar</button>`:'';
 function filaCli(x,i,conCob){const w=telWa(x.tel);
-  return `<tr><td class="mut xs">${i}</td><td><div class="b">${esc(x.nom)}</div><div style="font-size:13.5px;font-weight:700;color:#1e3a8a;margin-top:3px">🪪 ${esc(x.ced)} · 📄 ${x.nc} crédito${x.nc>1?'s':''}${x.ref?' · <span class="badge t-refi">Refinanciado</span>':''}</div></td>
+  return `<tr><td class="mut xs">${i}</td><td><div class="b">${esc(x.nom)}</div><div style="font-size:13.5px;font-weight:700;color:#1e3a8a;margin-top:3px">🪪 ${esc(x.ced)}${conCob?'':btnCopiar(x.ced)} · 📄 ${x.nc} crédito${x.nc>1?'s':''}${x.ref?' · <span class="badge t-refi">Refinanciado</span>':''}</div>${!conCob&&x.dir?`<div class="xs" style="margin-top:3px">📍 ${esc(x.dir)}</div>`:''}</td>
   ${conCob?`<td class="cobn nowrap sm">${esc(COB_BY_ID[x.cob]?.corto||'')}</td>`:''}
   <td class="center">${calBadge(x.cm)}</td>
   <td class="center b">${x.dias===''?'':x.dias}</td>
@@ -1487,7 +1492,7 @@ function filaCli(x,i,conCob){const w=telWa(x.tel);
   <td class="center"><div class="b" style="font-size:15px">${x.nro||'—'}</div>${sieBadge(SIE(x))}</td>
   <td>${rodBadge(x.rod)}</td>
   <td class="nowrap">${w?`<a class="wa-i" target="_blank" rel="noopener" href="https://wa.me/${w}" title="WhatsApp ${esc(x.tel)}">💬</a> <a class="tel-i" href="tel:${esc(x.tel)}" title="Llamar">📞</a>`:'<span class="xs mut">sin cel.</span>'}</td></tr>`;}
-function cardCli(x){const w=telWa(x.tel);return `<div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div class="b">${esc(x.nom)}</div><div style="font-size:13px;font-weight:700;color:#1e3a8a">🪪 ${esc(x.ced)} · 📄 ${x.nc} crédito${x.nc>1?'s':''}</div><div class="xs mut">venc. ${dmy(x.fvf)} · ${x.dias} días</div></div><div class="right"><div class="b">${m$(x.sc)}</div><div class="xs mut">vencido ${m$(x.cv)}</div><div class="xs b" style="color:#7c2d12">valor cuota ${m$(x.vc)}</div></div></div>
+function cardCli(x){const w=telWa(x.tel);return `<div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div class="b">${esc(x.nom)}</div><div style="font-size:13px;font-weight:700;color:#1e3a8a">🪪 ${esc(x.ced)}${btnCopiar(x.ced)} · 📄 ${x.nc} crédito${x.nc>1?'s':''}</div>${x.dir?`<div class="xs" style="margin-top:2px">📍 ${esc(x.dir)}</div>`:''}<div class="xs mut">venc. ${dmy(x.fvf)} · ${x.dias} días</div></div><div class="right"><div class="b">${m$(x.sc)}</div><div class="xs mut">vencido ${m$(x.cv)}</div><div class="xs b" style="color:#7c2d12">valor cuota ${m$(x.vc)}</div></div></div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="xs mut">Mensual</span>${calBadge(x.cm)}<span class="xs mut">Rodam.</span>${calBadge(x.cr)} ${sieBadge(SIE(x))} ${rodBadge(x.rod)}${x.ref?' <span class="badge t-refi">Refinanciado</span>':''}<span style="margin-left:auto">${w?`<a class="wa-i" target="_blank" rel="noopener" href="https://wa.me/${w}">💬</a> <a class="tel-i" href="tel:${esc(x.tel)}">📞</a>`:''}</span></div>`;}
 // Orden por columna (Cuota vencida, Valor cuota, Saldo crédito): mayor→menor / menor→mayor
 const ORD={sup:{k:'',d:-1},cob:{k:'',d:-1}};
