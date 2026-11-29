@@ -128,6 +128,7 @@ tfoot td{background:#f4f7fc;font-weight:700;position:sticky;bottom:0}
 .c-D{background:#ffedd5;color:#9a3412}.c-E{background:#fee2e2;color:#991b1b}.c-E1{background:#fecaca;color:#7f1d1d}.c-E2{background:#e5e7eb;color:#111}
 .r-Mejora{background:#dcfce7;color:#166534}.r-Mantiene{background:#e0e7ff;color:#3730a3}.r-Deteriora{background:#fee2e2;color:#991b1b}
 .s1{background:#ede9fe;color:#5b21b6}.s2{background:#e0f2fe;color:#075985}.s3{background:#fce7f3;color:#9d174d}
+.fotos-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.fotos-grid .ft{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid #d6dbe6}.fotos-grid .ft img{width:100%;height:100%;object-fit:cover}.fotos-grid .ft button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(10,31,68,.85);color:#fff;font-size:13px;cursor:pointer}.foto-ic{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:8px;background:#e0e9ff;color:#1e3a8a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.foto-vis img{width:100%;border-radius:10px;margin-bottom:10px;border:1px solid #d6dbe6}
 .t-retiro{background:#dbeafe;color:#1e40af}.t-refi{background:#fef3c7;color:#92400e}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.off{background:#cbd5e1}
@@ -629,6 +630,7 @@ canvas{max-width:100%}
     <div class="fld"><label>Fecha del retiro</label><input id="rgFecha" class="inp" type="date" onchange="cambiarFechaReg()"><div id="rgFecInfo" class="xs mut" style="margin-top:5px">Si el retiro fue otro día, cambia primero la fecha: se buscará en el listado de ese día.</div></div>
     <div class="fld"><label>Cliente (busca por nombre o cédula)</label><input id="rgCliQ" class="inp" placeholder="Toca aquí para ver tus clientes o escribe nombre/cédula" oninput="buscarCli()" onfocus="buscarCli()" autocomplete="off"><div id="rgCliRes"></div><div id="rgCliSel"></div></div>
     <div class="fld"><label>Detalle los productos retirados</label><input id="rgNota" class="inp" maxlength="300" placeholder="Ej.: refrigeradora Indurama 2 puertas, TV Samsung 50&quot;"></div>
+    <div class="fld"><label>Fotos del retiro <span class="xs mut">(opcional · hasta 3)</span></label><div id="rgFotos" class="fotos-grid"></div><input id="rgFotoIn" type="file" accept="image/*" multiple style="display:none" onchange="addFotos(this)"><button type="button" class="btn ghost sm" id="rgFotoBtn" onclick="$('rgFotoIn').click()">📷 Agregar foto</button></div>
     <button class="btn gold block" onclick="preRegistrar()">Guardar registro</button>
   </div>
 </section>
@@ -972,7 +974,7 @@ function tiVRetiros(){
   const lista=ret.filter(x=>sel==='__OTRAS'?!tiKeyDe(x.tienda):(sel?tiKeyDe(x.tienda)===sel:!!tiKeyDe(x.tienda))).sort((a,b)=>(b.monto-a.monto)||String(b.r.dia).localeCompare(String(a.r.dia)));
   const sub=lista.reduce((t,x)=>t+x.monto,0),subR=new Set(lista.map(x=>x.r.id)).size;
   const tn=x=>tiKeyDe(x.tienda)?TI_KEY.get(tiKeyDe(x.tienda)):x.tienda;
-  const det=lista.map(x=>{const r=x.r,est=estBaja(r);return `<tr><td class="nowrap">${dmy(r.dia)}</td><td class="cobn nowrap">${esc(COB_BY_ID[r.cob]?.corto||r.cob)}</td><td>${esc(r.cliente?.nom||'—')}</td><td>${esc(r.cliente?.ced||'')}</td><td class="sm">${esc(x.cc||'—')}</td><td class="center">${calBadge(r.cliente?.cm)}</td><td class="center">${rodBadge(r.cliente?.rod)}</td><td class="sm b">${esc(tn(x))}</td><td><span class="badge" style="background:${est==='SI'?'#dcfce7':est==='OTRO'?'#e0e7ff':'#fef3c7'};color:${est==='SI'?'#166534':est==='OTRO'?'#3730a3':'#92400e'};font-weight:800">${est==='SI'?'DADO DE BAJA':est}</span></td><td class="num b">${m$(x.monto)}</td></tr>`;}).join('');
+  const det=lista.map(x=>{const r=x.r,est=estBaja(r);return `<tr><td class="nowrap">${dmy(r.dia)}</td><td class="cobn nowrap">${esc(COB_BY_ID[r.cob]?.corto||r.cob)}</td><td>${esc(r.cliente?.nom||'—')}${fotoIc(r)}</td><td>${esc(r.cliente?.ced||'')}</td><td class="sm">${esc(x.cc||'—')}</td><td class="center">${calBadge(r.cliente?.cm)}</td><td class="center">${rodBadge(r.cliente?.rod)}</td><td class="sm b">${esc(tn(x))}</td><td><span class="badge" style="background:${est==='SI'?'#dcfce7':est==='OTRO'?'#e0e7ff':'#fef3c7'};color:${est==='SI'?'#166534':est==='OTRO'?'#3730a3':'#92400e'};font-weight:800">${est==='SI'?'DADO DE BAJA':est}</span></td><td class="num b">${m$(x.monto)}</td></tr>`;}).join('');
   window._tiRet=lista.map(x=>({Fecha:dmy(x.r.dia),Cobrador:COB_BY_ID[x.r.cob]?.corto||x.r.cob,Cliente:x.r.cliente?.nom||'','Cédula':x.r.cliente?.ced||'','Cod crédito':x.cc,'Cal. mensual':x.r.cliente?.cm||'',Rodamiento:x.r.cliente?.rod||'','Tienda factura':tn(x),'Dado de baja':estBaja(x.r),Monto:+x.monto.toFixed(2)}));
   const opts=`<option value="">Todas las tiendas activas</option>`+TI_ACT.map(t=>`<option value="${tiN(t)}" ${tiN(t)===sel?'selected':''}>${esc(t)}</option>`).join('')+`<option value="__OTRAS" ${sel==='__OTRAS'?'selected':''}>Fuera de tiendas activas / sin tienda</option>`;
   return `<div class="card"><div class="ch"><div><h3>Retiros por tienda · ${esc(mesNombre(TI.mes))}</h3><div class="sub">Los mismos retiros del panel de supervisión, ligados a la tienda de cada crédito. Haz clic en una tienda o elígela abajo para ver su detalle.</div></div></div>
@@ -1338,7 +1340,7 @@ function renderRetiros(){
   const ix=refiLsIdx();
   $('tbRetDet').innerHTML='<thead><tr><th>Fecha</th><th>Cobrador</th><th>Cliente</th><th>Cédula</th><th>Cod crédito</th><th class="center">Cal. mensual</th><th class="center">Rodamiento</th><th>Tienda factura</th><th>Dado de baja</th><th class="num">Monto</th></tr></thead><tbody>'+
     (det.length?det.map(r=>{const cr=r.cliente?.creditos||[];const x={cc:cr[0]?.cc||'',ced:r.cliente?.ced||'',cal:r.cliente?.cm||''};const est=estBaja(r);
-      return `<tr><td class="nowrap">${dmy(r.dia)}</td><td class="cobn nowrap">${esc(r.cobN)}</td><td>${esc(r.cliente?.nom||'—')}</td><td>${esc(r.cliente?.ced||'')}</td><td class="sm">${cr.map(c=>esc(c.cc)).join('<br>')||'—'}</td>${refiCalCells(x,ix)}<td class="sm">${[...new Set(cr.map(c=>tiendaDeCred(r.cob,c.cc,c.t)))].map(esc).join('<br>')||'—'}</td><td><span class="badge" style="background:${est==='SI'?'#dcfce7':est==='OTRO'?'#e0e7ff':'#fef3c7'};color:${est==='SI'?'#166534':est==='OTRO'?'#3730a3':'#92400e'};font-weight:800">${est==='SI'?'DADO DE BAJA':est}</span></td><td class="num b">${m$(+r.monto||0)}</td></tr>`;}).join(''):'<tr><td colspan="10" class="center mut" style="padding:24px">Sin retiros en el rango</td></tr>')+'</tbody>';
+      return `<tr><td class="nowrap">${dmy(r.dia)}</td><td class="cobn nowrap">${esc(r.cobN)}</td><td>${esc(r.cliente?.nom||'—')}${fotoIc(r)}</td><td>${esc(r.cliente?.ced||'')}</td><td class="sm">${cr.map(c=>esc(c.cc)).join('<br>')||'—'}</td>${refiCalCells(x,ix)}<td class="sm">${[...new Set(cr.map(c=>tiendaDeCred(r.cob,c.cc,c.t)))].map(esc).join('<br>')||'—'}</td><td><span class="badge" style="background:${est==='SI'?'#dcfce7':est==='OTRO'?'#e0e7ff':'#fef3c7'};color:${est==='SI'?'#166534':est==='OTRO'?'#3730a3':'#92400e'};font-weight:800">${est==='SI'?'DADO DE BAJA':est}</span></td><td class="num b">${m$(+r.monto||0)}</td></tr>`;}).join(''):'<tr><td colspan="10" class="center mut" style="padding:24px">Sin retiros en el rango</td></tr>')+'</tbody>';
 }
 function setReSem(i){reSem=i;renderRetSem();}
 function renderRetSem(){
@@ -1540,7 +1542,7 @@ function renderRegs(){
   $('rgSum').innerHTML=`<div class="s">Registros<b>${arr.length}</b></div><div class="s">Retiros<b>${m$(sr)}</b></div><div class="s">Refinanciamiento<b>${m$(sf)}</b></div>`;
   $('tbRegs').innerHTML='<thead><tr><th>Fecha</th><th>Hora registro</th><th>Cobrador</th><th>Tipo</th><th>Cliente</th><th>Tienda factura</th><th>Nota</th><th>Dado de baja</th><th class="num">Monto</th><th></th></tr></thead><tbody>'+
     (arr.length?arr.map(r=>`<tr><td class="nowrap">${dmy(r.dia)}</td><td class="sm mut nowrap">${r.ts?new Date(tsMs(r.ts)).toLocaleString('es-EC'):'enviando…'}</td><td class="cobn nowrap">${esc(COB_BY_ID[r.cob]?.corto||r.cob)}</td>
-      <td><span class="badge ${r.tipo==='refi'?'t-refi':'t-retiro'}">${r.tipo==='refi'?'Refinanciamiento':'Retiro'}</span></td><td>${esc(r.cliente?.nom||'—')}<div class="xs mut">${esc(r.cliente?.ced||'')}</div>${r.cliente?.cm?`<div style="margin-top:2px">${calBadge(r.cliente.cm)} → ${calBadge(r.cliente.cr)} ${rodBadge(r.cliente.rod)}</div>`:''}${(r.cliente?.creditos||[]).length?`<div class="xs">${r.cliente.creditos.map(c=>`Créd. ${esc(c.cc)}: ${m$(c.s)}`).join('<br>')}</div>`:''}</td><td class="sm b" style="color:var(--navy)">${[...new Set((r.cliente?.creditos||[]).map(c=>tiendaDeCred(r.cob,c.cc,c.t)))].map(t=>esc(t)).join('<br>')||'—'}</td><td class="sm">${esc(r.nota||'')}</td>
+      <td><span class="badge ${r.tipo==='refi'?'t-refi':'t-retiro'}">${r.tipo==='refi'?'Refinanciamiento':'Retiro'}</span></td><td>${esc(r.cliente?.nom||'—')}${fotoIc(r)}<div class="xs mut">${esc(r.cliente?.ced||'')}</div>${r.cliente?.cm?`<div style="margin-top:2px">${calBadge(r.cliente.cm)} → ${calBadge(r.cliente.cr)} ${rodBadge(r.cliente.rod)}</div>`:''}${(r.cliente?.creditos||[]).length?`<div class="xs">${r.cliente.creditos.map(c=>`Créd. ${esc(c.cc)}: ${m$(c.s)}`).join('<br>')}</div>`:''}</td><td class="sm b" style="color:var(--navy)">${[...new Set((r.cliente?.creditos||[]).map(c=>tiendaDeCred(r.cob,c.cc,c.t)))].map(t=>esc(t)).join('<br>')||'—'}</td><td class="sm">${esc(r.nota||'')}</td>
       <td>${(()=>{const v=estBaja(r);return `<select class="baja-sel baja-${v}" onchange="setBaja('${r.id}',this)"><option value="PENDIENTE"${v==='PENDIENTE'?' selected':''}>PENDIENTE</option><option value="SI"${v==='SI'?' selected':''}>SI</option><option value="OTRO"${v==='OTRO'?' selected':''}>OTRO</option></select>${v==='OTRO'&&r.bajaObs?`<div class="xs" style="margin-top:4px;color:#1e3a8a;max-width:200px">📝 ${esc(r.bajaObs)} <a href="#" onclick="event.preventDefault();editarObs('${r.id}')">editar</a></div>`:''}`;})()}</td>
       <td class="num b">${m$(r.monto)}</td><td><button class="btn ghost sm" onclick="borrarReg('${r.id}')">🗑</button></td></tr>`).join(''):'<tr><td colspan="10" class="center mut" style="padding:28px">Sin registros</td></tr>')+'</tbody>';
 }
@@ -1804,7 +1806,7 @@ async function setBaja(id,el){const r0=S.regs.find(x=>x.id===id);const prev=r0?e
   el.disabled=false;}
 async function editarObs(id){const r=S.regs.find(x=>x.id===id);if(!r)return;const t=prompt('Edita la observación:',r.bajaObs||'');if(t===null||!t.trim())return;
   try{await guardarBaja(id,'OTRO',t.trim().slice(0,300));toast('📝 Observación guardada');renderRegs();}catch(e){toast('No se pudo guardar: '+(e.code||e.message));}}
-async function borrarReg(id){if(!confirm('¿Borrar este registro?'))return;try{await DB.del('registros/'+id);toast('Registro borrado');}catch(e){toast('No se pudo borrar (solo durante 24 h)');}}
+async function borrarReg(id){if(!confirm('¿Borrar este registro?'))return;try{await DB.del('registros/'+id);DB.del('fotos/'+id).catch(()=>{});toast('Registro borrado');}catch(e){toast('No se pudo borrar (solo durante 24 h)');}}
 function exportRegs(){xlsxDownload((window._rgArr||[]).map(r=>({Fecha:dmy(r.dia),'Hora registro':r.ts?new Date(tsMs(r.ts)).toLocaleString('es-EC'):'',Cobrador:COB_BY_ID[r.cob]?.corto||r.cob,Tipo:r.tipo==='refi'?'Refinanciamiento':'Retiro',Cliente:r.cliente?.nom||'','Cédula':r.cliente?.ced||'','Cal. mensual':r.cliente?.cm||'','Cal. rodamiento':r.cliente?.cr||'','Categoría rodamiento':r.cliente?.rod||'','Créditos':(r.cliente?.creditos||[]).map(c=>c.cc+' ($'+c.s+')').join(', '),'Tienda Factura':[...new Set((r.cliente?.creditos||[]).map(c=>tiendaDeCred(r.cob,c.cc,c.t)))].join(', '),Nota:r.nota||'','Dado de baja':estBaja(r),'Observación baja':estBaja(r)==='OTRO'?(r.bajaObs||''):'',Monto:r.monto})),`Registros_${S.mes}.xlsx`,'Registros');}
 
 /* =====================================================================
@@ -2342,7 +2344,7 @@ function renderCInicio(){
     <div class="mini" style="margin-top:12px"><span>Clientes en tu listado</span><b>${cl.length}</b></div><div class="mini"><span>Cartera siembra 1-2-3</span><b>${sie}</b></div>
     <button class="btn ghost sm" style="margin-top:10px" onclick="cView='siembra';goTab('c-cartera')">🌱 Ver mi siembra</button>`;
   const regs=[...S.regs].sort((a,b)=>tsMs(b.ts)-tsMs(a.ts));const now=Date.now();
-  $('cRegs').innerHTML=regs.length?regs.map(r=>{const can=!r.ts||now-tsMs(r.ts)<86400000;return `<div class="reg-it"><div><span class="badge ${r.tipo==='refi'?'t-refi':'t-retiro'}">${r.tipo==='refi'?'Refinanciamiento':'Retiro'}</span> <b>${m$(r.monto)}</b><div class="xs mut">${dmy(r.dia)} · ${esc(r.cliente?.nom||'sin cliente')}${(r.cliente?.creditos||[]).length?' · créd. '+r.cliente.creditos.map(c=>esc(c.cc)).join(', '):''}${r.nota?' · '+esc(r.nota):''}</div>${r.tipo==='retiro'?(()=>{const v=estBaja(r);const st=v==='SI'?['✅ DADO DE BAJA','#dcfce7','#166534']:v==='OTRO'?['📝 OTRO','#e0e9ff','#1e3a8a']:['⏳ PENDIENTE DE BAJA','#fef3c7','#92400e'];return `<div style="margin-top:5px"><span class="badge" style="background:${st[1]};color:${st[2]};font-weight:700">${st[0]}</span>${v==='OTRO'&&r.bajaObs?`<div class="xs" style="color:#1e3a8a;margin-top:3px">📝 ${esc(r.bajaObs)}</div>`:''}</div>`;})():''}</div>${can?`<button class="btn ghost sm" onclick="borrarReg('${r.id}')">🗑</button>`:''}</div>`;}).join(''):'<div class="mut center" style="padding:16px">Aún no registras nada este mes. Toca ➕ Registrar.</div>';
+  $('cRegs').innerHTML=regs.length?regs.map(r=>{const can=!r.ts||now-tsMs(r.ts)<86400000;return `<div class="reg-it"><div><span class="badge ${r.tipo==='refi'?'t-refi':'t-retiro'}">${r.tipo==='refi'?'Refinanciamiento':'Retiro'}</span> <b>${m$(r.monto)}</b><div class="xs mut">${dmy(r.dia)} · ${esc(r.cliente?.nom||'sin cliente')}${fotoIc(r)}${(r.cliente?.creditos||[]).length?' · créd. '+r.cliente.creditos.map(c=>esc(c.cc)).join(', '):''}${r.nota?' · '+esc(r.nota):''}</div>${r.tipo==='retiro'?(()=>{const v=estBaja(r);const st=v==='SI'?['✅ DADO DE BAJA','#dcfce7','#166534']:v==='OTRO'?['📝 OTRO','#e0e9ff','#1e3a8a']:['⏳ PENDIENTE DE BAJA','#fef3c7','#92400e'];return `<div style="margin-top:5px"><span class="badge" style="background:${st[1]};color:${st[2]};font-weight:700">${st[0]}</span>${v==='OTRO'&&r.bajaObs?`<div class="xs" style="color:#1e3a8a;margin-top:3px">📝 ${esc(r.bajaObs)}</div>`:''}</div>`;})():''}</div>${can?`<button class="btn ghost sm" onclick="borrarReg('${r.id}')">🗑</button>`:''}</div>`;}).join(''):'<div class="mut center" style="padding:16px">Aún no registras nada este mes. Toca ➕ Registrar.</div>';
 }
 /* ---------- SUPERVISOR · Avance por cobrador (misma vista de "Mi avance" del cobrador) ---------- */
 let svCob='';
@@ -2481,6 +2483,25 @@ function togCred(i,on){if(!cliSel)return;on?cliSel.sel.add(i):cliSel.sel.delete(
 function actCred(){if(!cliSel||!$('credN'))return;const t=[...cliSel.sel].reduce((a,i)=>a+cliSel.creds[i].s,0);
   $('credN').textContent=cliSel.sel.size;$('credT').textContent=m$(t);$('rgMonto').value=cliSel.sel.size?t.toFixed(2):'';}
 function credsSel(){return cliSel?[...cliSel.sel].sort().map(i=>({cc:cliSel.creds[i].cc,s:cliSel.creds[i].s,o:cliSel.creds[i].o,t:cliSel.creds[i].t||''})):[];}
+/* ---- fotos del retiro (hasta 3, comprimidas; se guardan en la colección "fotos" con el mismo id del registro) ---- */
+let FOTOS=[];
+function comprimirFoto(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onerror=ko;fr.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{
+  const M=1000,k=Math.min(1,M/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+  let q=.62,d=c.toDataURL('image/jpeg',q);while(d.length>230000&&q>.3){q-=.08;d=c.toDataURL('image/jpeg',q);}ok(d);};im.src=fr.result;};fr.readAsDataURL(file);});}
+async function addFotos(inp){const fs=[...inp.files];inp.value='';
+  for(const f of fs){if(FOTOS.length>=3){toast('Máximo 3 fotos por retiro');break;}
+    try{FOTOS.push(await comprimirFoto(f));}catch(e){console.error(e);toast('No se pudo leer una foto');}}
+  renderFotos();}
+function quitarFoto(i){FOTOS.splice(i,1);renderFotos();}
+function renderFotos(){const g=$('rgFotos');if(!g)return;
+  g.innerHTML=FOTOS.map((d,i)=>`<div class="ft"><img src="${d}" alt="foto ${i+1}"><button type="button" onclick="quitarFoto(${i})">✕</button></div>`).join('');
+  const b=$('rgFotoBtn');b.style.display=FOTOS.length>=3?'none':'';b.textContent=FOTOS.length?`📷 Agregar otra (${FOTOS.length}/3)`:'📷 Agregar foto';}
+function fotoIc(r){return r&&r.nf?`<span class="foto-ic" onclick="verFotos('${r.id}')">📷 ${r.nf}</span>`:'';}
+async function verFotos(id){modal('<h3>📷 Fotos del retiro</h3><div class="sub">Cargando…</div>');
+  try{const d=await DB.get('fotos/'+id);
+    modal('<h3>📷 Fotos del retiro</h3><div class="foto-vis">'+((d&&d.imgs||[]).map(x=>`<img src="${x}" alt="foto del retiro">`).join('')||'<div class="mut center" style="padding:16px">No hay fotos para este retiro (aún se están enviando o no se guardaron).</div>')+'</div><button class="btn ghost block" onclick="closeModal()">Cerrar</button>');
+  }catch(e){console.error(e);modal('<h3>📷 Fotos del retiro</h3><div class="mut" style="padding:12px 0">No se pudieron cargar las fotos ('+esc(e.code||e.message||'error')+').</div><button class="btn ghost block" onclick="closeModal()">Cerrar</button>');}}
 function preRegistrar(){const mt=+$('rgMonto').value;const dia=$('rgFecha').value||hoyYMD();
   if(!cliSel||!cliSel.sel||!cliSel.sel.size)return toast('🔎 Busca el cliente y selecciona el crédito que retiraste');if(!(mt>0))return toast('🔎 Busca el cliente y selecciona el crédito que retiraste');if(cliSel&&cliSel.creds.length>1&&!cliSel.sel.size)return toast('Selecciona al menos un crédito del cliente');if(mt>50000)return toast('Revisa el monto');if(dia>hoyYMD())return toast('La fecha no puede ser futura');
   if(dia.slice(0,7)!==S.mes)return toast('Solo puedes registrar en '+mesNombre(S.mes));
@@ -2490,7 +2511,10 @@ function preRegistrar(){const mt=+$('rgMonto').value;const dia=$('rgFecha').valu
 async function registrar(b){b.disabled=true;const dia=$('rgFecha').value||hoyYMD();
   const cli=cliSel?{cod:cliSel.cod,nom:cliSel.nom,ced:cliSel.ced,cm:cliSel.cm,cr:cliSel.cr,rod:cliSel.rod,creditos:credsSel()}:null;
   const data={cob:S.cob,tipo:tipoReg,monto:+(+$('rgMonto').value).toFixed(2),dia,mes:dia.slice(0,7),cliente:cli,nota:$('rgNota').value.trim()};
-  try{await DB.add('registros',data);closeModal();toast(navigator.onLine?'✅ Registrado: '+m$(data.monto):'📴 Guardado sin internet: '+m$(data.monto)+' · se enviará al volver la señal',3500);
+  const fts=FOTOS.slice(0,3);if(fts.length)data.nf=fts.length;
+  try{const rid=await DB.add('registros',data);
+    if(fts.length)DB.set('fotos/'+rid,{cob:S.cob,mes:data.mes,dia,imgs:fts}).catch(e=>{console.error(e);toast('El retiro se guardó, pero las fotos no se enviaron: '+(e.code||'error'),5000);});
+    FOTOS=[];renderFotos();closeModal();toast(navigator.onLine?'✅ Registrado: '+m$(data.monto):'📴 Guardado sin internet: '+m$(data.monto)+' · se enviará al volver la señal',3500);
     $('rgMonto').value='';$('rgNota').value='';cliSel=null;$('rgCliSel').innerHTML='';goTab('c-inicio');
   }catch(e){console.error(e);b.disabled=false;toast('No se pudo guardar. Revisa tu conexión.');}}
 function renderCCartera(){
