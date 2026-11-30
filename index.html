@@ -288,6 +288,7 @@ canvas{max-width:100%}
     <button class="mod-card" onclick="elegirModulo('tiendas')" style="border-top-color:#2563eb"><div class="ic">🏬</div><h3>TIENDAS MARCIMEX</h3><p>Seguimiento por tienda. Módulo nuevo que vamos a ir llenando con la información de las tiendas.</p><span class="tag" style="background:#e0e9ff;color:#1e3a8a">En construcción</span></button>
     <button class="mod-card" onclick="elegirModulo('austro')" style="border-top-color:#15a34a"><div class="ic">🗺️</div><h3>ZONA AUSTRO</h3><p>Control 360 de la zona: Machala, Cuenca/Loja, Milagro y Quevedo. Mora por tramo, retiros, refinanciamientos, planes de acción y tendencias.</p><span class="tag" style="background:#dcfce7;color:#166534">Nuevo</span></button>
   </div>
+  <button class="pill" style="cursor:pointer;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="abrirCambiarClave()">🔑 Cambiar clave</button>
   <button class="pill" style="cursor:pointer;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="logout()">Salir ⎋</button>
 </section>
 <section id="modTiendas" class="hidden">
@@ -337,6 +338,7 @@ canvas{max-width:100%}
     <div class="hd-tt"><div class="t1" id="hdT1">Seguimiento de Cobranza</div><div class="t2" id="hdT2"></div></div>
     <div class="hd-r">
       <button id="btnModulos" class="pill hidden" style="cursor:pointer" onclick="volverModulos()">⇄ Módulos</button>
+      <button id="btnClave" class="pill hidden" style="cursor:pointer" onclick="abrirCambiarClave()">🔑 Clave</button>
       <select id="selMes" class="pill hidden" onchange="cambiarMes(this.value)"></select>
       <span class="pill" id="pillModo"></span>
       <button class="pill" style="cursor:pointer" onclick="logout()">Salir ⎋</button>
@@ -1065,6 +1067,24 @@ async function logout(){try{sessionStorage.removeItem('czm_mod');}catch(e){}S.un
     if(limpio){try{await fsdb.terminate();await fsdb.clearPersistence();}catch(e){console.warn(e);}}
   }
   location.reload();}
+function abrirCambiarClave(){
+  if(DEMO||!fauth||S.rol!=='sup'){toast('Solo disponible para el supervisor en la versión en línea');return;}
+  modal(`<h3>🔑 Cambiar clave de supervisión</h3><div class="sub" style="margin-bottom:10px">Cuenta: ${esc(S.email)}</div>
+  <div class="fld"><label>Clave actual</label><input id="ckAct" class="inp" type="password" autocomplete="current-password"></div>
+  <div class="fld"><label>Clave nueva (mínimo 8 caracteres)</label><input id="ckNue" class="inp" type="password" autocomplete="new-password"></div>
+  <div class="fld"><label>Repite la clave nueva</label><input id="ckRep" class="inp" type="password" autocomplete="new-password"></div>
+  <div id="ckErr" class="sm" style="color:#b91c1c;min-height:20px;margin-bottom:6px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn gold" id="ckBtn" onclick="guardarClave()">Guardar clave</button></div>`);}
+async function guardarClave(){
+  const a=$('ckAct').value,n=$('ckNue').value,r=$('ckRep').value,err=t=>{$('ckErr').textContent=t;};err('');
+  if(!a)return err('Escribe tu clave actual.');
+  if(n.length<8)return err('La clave nueva debe tener al menos 8 caracteres.');
+  if(n===a)return err('La clave nueva debe ser distinta a la actual.');
+  if(n!==r)return err('Las claves nuevas no coinciden.');
+  const u=fauth.currentUser;if(!u||!u.email)return err('Sesión no válida. Cierra sesión y vuelve a entrar.');
+  const b=$('ckBtn');b.disabled=true;
+  try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,a));await u.updatePassword(n);closeModal();toast('✅ Clave cambiada. Úsala la próxima vez que entres.',4500);}
+  catch(e){console.error(e);b.disabled=false;const c=e.code||'';err(['auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials'].includes(c)?'La clave actual no es correcta.':c==='auth/weak-password'?'La clave nueva es muy débil.':c==='auth/too-many-requests'?'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.':'No se pudo cambiar la clave ('+(c||e.message)+').');}}
 function boot(){
   initLogin();
   if(DEMO){let ses=null;try{ses=JSON.parse(sessionStorage.getItem('czm_ses')||'null');}catch(e){}
@@ -1097,7 +1117,7 @@ async function iniciar(ses){
   S.rol=ses.rol;S.cob=ses.cob||null;S.email=ses.email||'';
   if(S.rol==='sup'){let m='';try{m=sessionStorage.getItem('czm_mod')||'';}catch(e){}
     if(m!=='cob'){$('login').classList.add('hidden');$('app').classList.add('hidden');$('modTiendas').classList.add('hidden');$('modAustro').classList.add('hidden');$('modSel').classList.remove('hidden');_sesPend=ses;if(m==='tiendas')mostrarTiendas();if(m==='austro')mostrarAustro();return;}
-    $('modSel').classList.add('hidden');$('btnModulos').classList.remove('hidden');}
+    $('modSel').classList.add('hidden');$('btnModulos').classList.remove('hidden');$('btnClave').classList.remove('hidden');}
   $('login').classList.add('hidden');$('app').classList.remove('hidden');$('fab').classList.remove('hidden');
   $('pillModo').textContent=DEMO?'Modo demo':'En línea';$('pillModo').className='pill '+(DEMO?'demo':'live');
   const tabs=S.rol==='sup'?TABS_SUP:TABS_COB;
