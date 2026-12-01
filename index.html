@@ -1974,13 +1974,18 @@ async function publicarRefis(b){{const f0=$('rfFechaCarga')?.value||ayerYMD();if
 let MO_TMP=null,MO_ZT=null;
 async function leerMora(file){if(!file)return;$('moRes').innerHTML='<div class="info">Leyendo archivo…</div>';
   try{const aoa=await leerXlsx(file);const t=tablaDesde(aoa,'NOMBRE COBRADOR');if(!t)throw new Error('No encuentro la columna "NOMBRE COBRADOR".');
+    // Acepta los nombres del archivo diario (Saldo_Inicial…) y los del cierre de mes (Saldo_Inicial_MP…, Saldo_Recaudado H)
+    const moK=k=>String(k).toLowerCase().replace(/[^a-z]/g,'').replace(/(mp|h)$/,'');
+    const hd=Object.keys(t[0]||{}),colMo=b=>hd.find(k=>k===b)||hd.find(k=>moK(k)===moK(b));
+    const CM={};['Saldo_Inicial','Saldo_Deteriora','Saldo_Contiene','Saldo_Libera','Saldo_Recaudado'].forEach(b=>CM[b]=colMo(b));
+    if(!CM.Saldo_Inicial)throw new Error('No encuentro la columna "Saldo_Inicial" (o "Saldo_Inicial_MP").');
     const filas=[];let last='';let zt=null;
-    t.forEach(r=>{let nm=String(r['NOMBRE COBRADOR']??'').trim();const nmRaw=nm;if(nm)last=nm;else nm=last;const cal=String(r['Calificacion Mensual']??'').trim();
+    t.forEach(r0=>{const r={...r0};Object.entries(CM).forEach(([b,k])=>{if(k)r[b]=r0[k];});let nm=String(r['NOMBRE COBRADOR']??'').trim();const nmRaw=nm;if(nm)last=nm;else nm=last;const cal=String(r['Calificacion Mensual']??'').trim();
       if(nmRaw.toLowerCase()==='total'&&!cal){const si=num(r['Saldo_Inicial']);if(si>0)zt={si,sd:num(r['Saldo_Deteriora']),sc:num(r['Saldo_Contiene']),sl:num(r['Saldo_Libera']),sr:num(r['Saldo_Recaudado'])};return;}
       if(!nm||!cal)return;const cob=cobDe(nm);if(!cob)return;
       filas.push({cob:cob.id,cal:cal==='Total'?'Total':normCalif(cal),si:num(r['Saldo_Inicial']),sd:num(r['Saldo_Deteriora']),sc:num(r['Saldo_Contiene']),sl:num(r['Saldo_Libera']),sr:num(r['Saldo_Recaudado'])});});
     if(!filas.length)throw new Error('El archivo no tiene cobradores del equipo.');
-    MO_TMP=filas;MO_ZT=zt;const z=moraZona({filas,zt});const nC=new Set(filas.map(f=>f.cob)).size;
+    MO_TMP=filas;MO_ZT=zt;const z=moraZona({filas,zt});if(!z)throw new Error('El archivo no trae saldo inicial (todos los saldos están en 0).');const nC=new Set(filas.map(f=>f.cob)).size;
     $('moRes').innerHTML=`<div class="okbox">📄 ${esc(file.name)} · ${nC} cobradores del equipo · ${filas.length} filas<br>Zona: Libera <b>${pctTxt(z.pl,2)}</b> · Contiene <b>${pctTxt(z.pc,2)}</b> · Contiene total <b>${pctTxt(z.pct,2)}</b></div>`+
       `<div class="fld" style="margin-top:10px"><label>Fecha del corte <span class="xs mut">(por defecto, el día anterior)</span></label><input type="date" id="moFechaCarga" class="inp" value="${ayerYMD()}" max="${hoyYMD()}"></div>`+
       `<button class="btn gold block" onclick="publicarMora(this)">🚀 Guardar corte del día</button>`;
