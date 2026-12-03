@@ -19,6 +19,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
 :root{
   --navy:#0a1f44;--navy2:#123068;--navy3:#1b3f86;--gold:#e8a317;--gold2:#f6c445;
@@ -664,6 +665,7 @@ canvas{max-width:100%}
 </section>
 
 <section class="sec" id="c-estrat"><div id="cEstrat" style="max-width:640px;margin:0 auto"></div></section>
+<section class="sec" id="c-cred"><div class="card" id="cCred" style="max-width:420px;margin:0 auto;text-align:center"></div></section>
 
 <section class="sec" id="c-mora">
   <div class="grid g3" id="cMoKpis"></div>
@@ -1104,13 +1106,13 @@ function boot(){
    NAVEGACIÓN
    ===================================================================== */
 const TABS_SUP=[['s-resumen','📊 Resumen'],['c-inicio','👤 Avance por cobrador'],['s-metas','🎯 Metas y semanas'],['s-retiros','💸 Retiros'],['s-refis','🔁 Refinanciamientos'],['s-mora','📈 Mora proyectada'],['s-cobro','💵 Cobro efectivo'],['s-gest','📝 Gestiones'],['s-listado','📋 Listado'],['s-comis','🏆 Comisiones'],['s-registros','🧾 Registros'],['s-cargar','⬆️ Cargar datos'],['s-equipo','👥 Equipo'],['s-estrat','🎯 Estrategias']];
-const TABS_COB=[['c-inicio','🏠 Mi avance'],['c-registrar','➕ Registrar'],['c-cartera','📋 Mi cartera'],['c-mora','📈 Mi mora'],['c-estrat','🎯 Estrategias']];
+const TABS_COB=[['c-inicio','🏠 Mi avance'],['c-registrar','➕ Registrar'],['c-cartera','📋 Mi cartera'],['c-mora','📈 Mi mora'],['c-estrat','🎯 Estrategias'],['c-cred','🪪 Mi credencial']];
 let tabActual='';
 function goTab(id){tabActual=id;document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id===id));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo({top:0});renderTab(id);}
 function renderTab(id){
   const f={'s-resumen':renderResumen,'s-metas':renderMetas,'s-retiros':renderRetiros,'s-refis':renderRefis,'s-mora':renderMora,'s-cobro':renderCobro,'s-gest':renderGest,'s-listado':renderListado,'s-comis':renderComis,'s-registros':renderRegs,'s-cargar':()=>{renderEstado();alInit();},'s-equipo':renderEquipo,'s-estrat':renderSEstrat,
-    'c-inicio':()=>S.rol==='sup'?renderCInicioSup():renderCInicio(),'c-registrar':()=>{},'c-cartera':renderCCartera,'c-mora':renderCMora,'c-estrat':renderCEstrat}[id];
+    'c-inicio':()=>S.rol==='sup'?renderCInicioSup():renderCInicio(),'c-registrar':()=>{},'c-cartera':renderCCartera,'c-mora':renderCMora,'c-estrat':renderCEstrat,'c-cred':renderCCred}[id];
   try{f&&f();}catch(e){console.error(e);}
 }
 async function iniciar(ses){
@@ -1132,12 +1134,17 @@ async function iniciar(ses){
     goTab('s-resumen');
   }else{
     const c=COB_BY_ID[S.cob];$('hdT1').textContent=c.corto;$('hdT2').textContent='Cobranza Zona Milagro · '+mesNombre(S.mes);
+    {const sm=$('selMes');sm.classList.remove('hidden');const ms=[];const d=new Date();
+      for(let i=0;i<6;i++){const x=new Date(d.getFullYear(),d.getMonth()-i,1);ms.push(`${x.getFullYear()}-${pad(x.getMonth()+1)}`);}
+      sm.innerHTML=ms.map(m=>`<option value="${m}">${mesNombre(m)}</option>`).join('');sm.value=S.mes;}
     $('rgFecha').value=hoyYMD();$('rgFecha').max=hoyYMD();
     await cargarCob();
     goTab('c-inicio');
   }
 }
-async function cambiarMes(m){S.mes=m;S.unsub.forEach(f=>{try{f()}catch(e){}});S.unsub=[];await cargarSup();renderTab(tabActual);}
+async function cambiarMes(m){S.mes=m;S.unsub.forEach(f=>{try{f()}catch(e){}});S.unsub=[];
+  if(S.rol==='cob'){$('hdT2').textContent='Cobranza Zona Milagro · '+mesNombre(S.mes);await cargarCob();renderTab(tabActual);return;}
+  await cargarSup();renderTab(tabActual);}
 
 /* =====================================================================
    CARGA DE DATOS
@@ -2225,7 +2232,7 @@ function renderEquipo(){pintarEquipo();cargarAccesos();}
 function pintarEquipo(){
   $('tbEq').innerHTML='<thead><tr><th>Cobrador</th><th>Nombre en el sistema</th><th>Acceso</th><th>Último acceso a la app</th><th></th></tr></thead><tbody>'+COBS.map(c=>{const e=S.equipo[c.id];
     return `<tr><td class="cobn">${esc(c.corto)}</td><td class="sm mut">${esc(c.full)}</td><td>${DEMO?'<span class="badge r-Mantiene">Demo · PIN 123456</span>':e?`<span class="badge r-Mejora">Activo</span> <span class="xs mut">desde ${new Date(e.creado).toLocaleDateString('es-EC')}</span>`:'<span class="badge c-E2">Sin acceso</span>'}</td><td>${ultAccCell(c.id)}</td>
-    <td class="right">${DEMO?'':`<button class="btn ${e?'ghost':'gold'} sm" onclick="crearAcceso('${c.id}',this)">${e?'🔄 Nuevo PIN':'➕ Crear acceso'}</button>`}</td></tr>`;}).join('')+'</tbody>';
+    <td class="right"><button class="btn ghost sm" onclick="credEditar('${c.id}')">🪪 Credencial</button> ${DEMO?'':`<button class="btn ${e?'ghost':'gold'} sm" onclick="crearAcceso('${c.id}',this)">${e?'🔄 Nuevo PIN':'➕ Crear acceso'}</button>`}</td></tr>`;}).join('')+'</tbody>';
 }
 function appUrl(){return location.href.split('#')[0].split('?')[0];}
 function copiarLink(){navigator.clipboard?.writeText(appUrl()).then(()=>toast('🔗 Enlace copiado'));}
@@ -2243,6 +2250,84 @@ async function crearAcceso(id,b){
       <textarea class="inp" rows="9" id="msgPin">${esc(msg)}</textarea><div style="display:flex;gap:8px;margin-top:10px"><a class="btn green" style="flex:1;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a><button class="btn ghost" onclick="closeModal()">Cerrar</button></div>`);
   }catch(e){console.error(e);toast('No se pudo crear: '+(e.message||e));}finally{b.disabled=false;}
 }
+
+/* ---- credencial digital del cobrador: el supervisor sube foto y datos; el cobrador la ve con su QR ---- */
+const CRED_EMPRESA='MARCIMEX S.A.';
+const CRED_LOGO=''; // aquí va el logo oficial de Marcimex (imagen en base64); vacío = se escribe MARCIMEX como texto
+let CRED_FOTO='';
+const credSA=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'');
+function credFoto(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onerror=ko;fr.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{
+  const W=360,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+  let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>90000&&q>.4){q-=.08;d=c.toDataURL('image/jpeg',q);}ok(d);};im.src=fr.result;};fr.readAsDataURL(file);});}
+function credImg(src){return new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src;});}
+function credRR(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
+function credWrap(x,t,maxW){const p=t.split(' '),l=[];let a='';p.forEach(w=>{const b=a?a+' '+w:w;if(x.measureText(b).width>maxW&&a){l.push(a);a=w;}else a=b;});if(a)l.push(a);return l;}
+function credQR(x,txt,X,Y,S){if(!window.qrcode)return false;
+  try{const q=qrcode(0,'L');q.addData(txt);q.make();const n=q.getModuleCount(),cs=Math.floor(S/n),off=Math.floor((S-cs*n)/2);
+    x.fillStyle='#0a1f44';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(X+off+c*cs,Y+off+r*cs,cs,cs);return true;}catch(e){console.warn('QR',e);return false;}}
+async function credCanvas(d){
+  const W=600,H=1135,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#0a1f44';credRR(x,0,0,W,H,36);x.fill();
+  x.save();credRR(x,0,0,W,H,36);x.clip();x.fillStyle='#fff';x.fillRect(0,0,W,140);x.fillStyle='#d4a82c';x.fillRect(0,140,W,6);x.restore();
+  const [lg,ph]=await Promise.all([credImg(CRED_LOGO),credImg(d.foto)]);
+  if(lg){const k=Math.min(420/lg.width,104/lg.height),w=lg.width*k,h=lg.height*k;x.drawImage(lg,(W-w)/2,(140-h)/2,w,h);}
+  else{x.textAlign='center';x.fillStyle='#0a1f44';x.font='bold 58px Arial, sans-serif';if('letterSpacing' in x)x.letterSpacing='6px';x.fillText('MARCIMEX',W/2+3,92);if('letterSpacing' in x)x.letterSpacing='0px';}
+  const PW=220,PH=275,PX=(W-PW)/2,PY=170;
+  x.save();credRR(x,PX,PY,PW,PH,18);x.clip();x.fillStyle='#1d3a73';x.fillRect(PX,PY,PW,PH);
+  if(ph){const k=Math.max(PW/ph.width,PH/ph.height),w=ph.width*k,h=ph.height*k;x.drawImage(ph,PX+(PW-w)/2,PY+(PH-h)/2,w,h);}
+  else{x.fillStyle='#9db4e0';x.beginPath();x.arc(W/2,PY+105,45,0,7);x.fill();x.beginPath();x.ellipse(W/2,PY+PH+10,85,110,0,0,7);x.fill();}
+  x.restore();x.lineWidth=4;x.strokeStyle='#d4a82c';credRR(x,PX,PY,PW,PH,18);x.stroke();
+  x.textAlign='center';x.fillStyle='#fff';
+  const nom=(d.nombres||'').toUpperCase();let fs=34,nl;
+  for(;fs>=24;fs-=4){x.font='bold '+fs+'px Arial, sans-serif';nl=credWrap(x,nom,W-70);if(nl.length<=2)break;}
+  let y=497;nl.slice(0,2).forEach(t=>{x.fillText(t,W/2,y);y+=fs+8;});
+  y+=14;
+  [['CÉDULA',d.cedula],['CARGO',d.cargo],['EMPRESA',d.empresa||CRED_EMPRESA]].forEach(([l,v])=>{
+    x.fillStyle='#e8c872';x.font='bold 17px Arial, sans-serif';x.fillText(l,W/2,y);y+=28;
+    x.fillStyle='#fff';x.font='26px Arial, sans-serif';x.fillText(v||'—',W/2,y);y+=36;});
+  const QS=250,QX=(W-QS)/2,QY=800;
+  x.fillStyle='#fff';credRR(x,QX,QY,QS,QS,16);x.fill();
+  const okQ=credQR(x,`${CRED_EMPRESA}\n${credSA(d.nombres)}\nCI ${d.cedula||''}\n${credSA(d.cargo)}`,QX+14,QY+14,QS-28);
+  if(!okQ){x.fillStyle='#0a1f44';x.font='16px Arial, sans-serif';x.fillText('QR no disponible sin conexión',W/2,QY+QS/2);}
+  x.fillStyle='#e8c872';x.font='bold 18px Arial, sans-serif';x.fillText('COBRADOR AUTORIZADO',W/2,QY+QS+34);
+  x.fillStyle='#9db4e0';x.font='15px Arial, sans-serif';x.fillText('Escanea el código para verificar',W/2,QY+QS+58);
+  return c;}
+async function credMostrar(id,d){
+  const u=(await credCanvas(d)).toDataURL('image/png');
+  modal(`<h3>🪪 Credencial de ${esc(COB_BY_ID[id]?.corto||id)}</h3><img src="${u}" alt="Credencial" style="width:100%;max-width:340px;display:block;margin:10px auto;border-radius:16px">
+    <div style="display:flex;gap:8px;margin-top:6px"><a class="btn gold" style="flex:1;text-decoration:none;text-align:center" download="credencial-${esc(id)}.png" href="${u}">⬇ Descargar imagen</a><button class="btn ghost" onclick="closeModal()">Cerrar</button></div>`);}
+async function credEditar(id){
+  const c=COB_BY_ID[id];let d=null;try{d=await DB.get('credenciales/'+id);}catch(e){console.warn(e);}
+  CRED_FOTO=d?.foto||'';
+  modal(`<h3>🪪 Credencial de ${esc(c.corto)}</h3><div class="sub" style="margin-bottom:12px">La empresa y el logo de Marcimex se agregan solos. El código QR se genera con estos datos.</div>
+    <div class="fld"><label>Foto del cobrador</label><div style="display:flex;gap:12px;align-items:center">
+      <img id="crFotoV" alt="" src="${CRED_FOTO||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='}" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:#e6ebf5">
+      <div><input id="crFotoIn" type="file" accept="image/*" style="display:none" onchange="credFotoSel(this)"><button class="btn ghost sm" onclick="$('crFotoIn').click()">📷 Subir foto</button></div></div></div>
+    <div class="fld"><label>Nombres completos</label><input class="inp" id="crNom" value="${esc(d?.nombres||c.full)}"></div>
+    <div class="fld"><label>Cédula</label><input class="inp" id="crCed" inputmode="numeric" maxlength="13" value="${esc(d?.cedula||'')}" placeholder="0912345678"></div>
+    <div class="fld"><label>Cargo</label><input class="inp" id="crCar" value="${esc(d?.cargo||'Cobrador de campo')}"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" style="flex:1" id="crBtn" onclick="credGuardar('${id}')">Guardar y ver credencial</button>${d?`<button class="btn ghost" onclick="credVerGuardada('${id}')">Ver</button>`:''}<button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
+async function credFotoSel(inp){const f=inp.files[0];inp.value='';if(!f)return;
+  try{CRED_FOTO=await credFoto(f);$('crFotoV').src=CRED_FOTO;}catch(e){console.error(e);toast('No se pudo leer la foto');}}
+async function credVerGuardada(id){const d=await DB.get('credenciales/'+id).catch(()=>null);if(d)credMostrar(id,d);}
+async function credGuardar(id){
+  const nombres=$('crNom').value.trim().replace(/\s+/g,' '),cedula=$('crCed').value.replace(/\s/g,''),cargo=$('crCar').value.trim();
+  if(!nombres)return toast('Escribe los nombres completos');
+  if(!cedula)return toast('Escribe la cédula');
+  if(!cargo)return toast('Escribe el cargo');
+  const b=$('crBtn');b.disabled=true;
+  const d={cob:id,nombres,cedula,cargo,empresa:CRED_EMPRESA,foto:CRED_FOTO||'',act:Date.now()};
+  try{await DB.set('credenciales/'+id,d);toast('✅ Credencial guardada');await credMostrar(id,d);}
+  catch(e){console.error(e);toast('No se pudo guardar: '+(e.code||e.message||e),5000);b.disabled=false;}}
+async function renderCCred(){
+  const box=$('cCred');box.innerHTML='<div class="sub">Cargando tu credencial…</div>';
+  let d=null;try{d=await DB.get('credenciales/'+S.cob);}catch(e){console.warn(e);}
+  if(!d){box.innerHTML='<h3>🪪 Mi credencial</h3><div class="sub">Tu supervisor aún no carga tu credencial.</div>';return;}
+  const u=(await credCanvas(d)).toDataURL('image/png');
+  box.innerHTML=`<h3>🪪 Mi credencial</h3><div class="sub" style="margin-bottom:10px">Muéstrala cuando te la pidan. Puedes descargarla como imagen.</div>
+    <img src="${u}" alt="Mi credencial" style="width:100%;max-width:340px;display:block;margin:0 auto 12px;border-radius:16px">
+    <a class="btn gold" style="text-decoration:none" download="mi-credencial.png" href="${u}">⬇ Descargar imagen</a>`;}
 
 /* =====================================================================
    COBRADOR · VISTAS
