@@ -2393,10 +2393,11 @@ function renderCMetaMora(){
 let PUL_T_COB='L',PUL_T_SUP='L';
 function labDesde(mes,day){const lib=libresDe(mes),n=diasMes(mes);let c=0;for(let d=day;d<=n;d++)if(!lib.includes(d))c++;return Math.max(1,c);}
 function pulVal(f,t){if(!f)return 0;return t==='L'?(f.sl+f.sr):(f.sl+f.sr+f.sc);}
-function pulsoCalc(diasMap,mes,cob,t){
+function pulsoCalc(diasMap,mes,cob,t,base){
   const fechas=Object.keys(diasMap||{}).filter(d=>d.slice(0,7)===mes).sort();if(!fechas.length)return null;
+  if(base&&fechas.length<2)return null; // Zona Milagro: el primer corte del mes es el punto de partida; el pulso aparece desde el segundo corte
   const m=metaDe(cob),meta=t==='L'?m.ml:m.mc;const tot=d=>(diasMap[d]||[]).find(x=>x.cal==='Total');
-  const dias=fechas.map((d,i)=>{const f=tot(d),fa=i?tot(fechas[i-1]):null;if(!f||!f.si)return null;
+  const dias=fechas.map((d,i)=>{if(base&&i===0)return null;const f=tot(d),fa=i?tot(fechas[i-1]):null;if(!f||!f.si)return null;
     const v=pulVal(f,t),va=fa?pulVal(fa,t):0,rec=v-va,obj=f.si*meta,nec=Math.max(0,obj-va)/labDesde(mes,+d.slice(8,10));
     return {d,rec,nec,ok:rec>=nec,v,si:f.si};}).filter(Boolean);
   if(!dias.length)return null;
@@ -2406,7 +2407,7 @@ function pulsoCalc(diasMap,mes,cob,t){
   const pj=proyectar(serie,mes,meta);
   // tramos
   const cals=[...new Set(fechas.flatMap(d=>(diasMap[d]||[]).map(x=>x.cal)))].filter(c=>c&&c!=='Total');
-  const tramos=cals.map(cal=>{const recs=fechas.map((d,i)=>{const f=(diasMap[d]||[]).find(x=>x.cal===cal),fa=i?(diasMap[fechas[i-1]]||[]).find(x=>x.cal===cal):null;return f?pulVal(f,t)-(fa?pulVal(fa,t):0):null;}).filter(x=>x!=null);
+  const tramos=cals.map(cal=>{const recs=fechas.map((d,i)=>{if(base&&i===0)return null;const f=(diasMap[d]||[]).find(x=>x.cal===cal),fa=i?(diasMap[fechas[i-1]]||[]).find(x=>x.cal===cal):null;return f?pulVal(f,t)-(fa?pulVal(fa,t):0):null;}).filter(x=>x!=null);
     const fu=(diasMap[fechas[fechas.length-1]]||[]).find(x=>x.cal===cal);if(!fu||!fu.si||!recs.length)return null;
     let sin=0;for(let i=recs.length-1;i>=0&&recs[i]<=0.5;i--)sin++;
     const n=recs.length,baja=n>=3&&recs[n-1]<recs[n-2]&&recs[n-2]<recs[n-3];
@@ -2508,16 +2509,16 @@ function renderComis(){const tb=$('tbComis');if(!tb)return;
   const opts=k=>Object.entries(PERFILES).map(([v,P])=>`<option value="${v}"${v===k?' selected':''}>${P.n}</option>`).join('');
   tb.innerHTML='<thead><tr><th>Cobrador</th><th>Perfil</th><th class="num">% Libera</th><th class="center">Nivel</th><th>Falta p/ subir</th><th class="num">% Cont. total</th><th class="center">Nivel</th><th>Falta p/ subir</th></tr></thead><tbody>'+
     filas.map(x=>`<tr><td class="cobn nowrap">${esc(x.c.corto)}</td><td><select class="inp" style="width:auto;padding:4px 8px" onchange="setPerfil('${x.c.id}',this.value)">${x.pk?'':'<option value="">— elegir —</option>'}${opts(x.pk)}</select></td>${x.r?cel(x.r.L)+cel(x.r.C):'<td class="mut center" colspan="6">sin corte o sin perfil</td>'}</tr>`).join('')+'</tbody>';}
-function renderCPulso(){const box=$('cPulso');if(!box)return;const r=pulsoCalc(S.moraCob,S.mes,S.cob,PUL_T_COB);
-  if(!r){box.innerHTML='<h3>📊 Mi pulso diario</h3><div class="sub">Aparecerá cuando tu supervisor cargue la mora proyectada del mes.</div>';return;}
+function renderCPulso(){const box=$('cPulso');if(!box)return;const r=pulsoCalc(S.moraCob,S.mes,S.cob,PUL_T_COB,true);
+  if(!r){box.innerHTML='<h3>📊 Mi pulso diario</h3><div class="sub">Aparecerá desde el segundo corte de mora del mes (el primero es el punto de partida).</div>';return;}
   box.innerHTML=`<h3>📊 Mi pulso diario de recuperación</h3><div class="sub">Cuánto recuperaste en cada corte frente a lo que necesitas por día · corte ${dmy(r.u.d)}</div>`+pulsoHTML(r,PUL_T_COB,'chCPulso',pulToggle(PUL_T_COB,'setPulCob'));
   pulsoChart('chCPulso',r);}
 /* supervisor */
 function pulMapSup(cob){const o={};S.mora.forEach(s=>{const f=(s.filas||[]).filter(x=>x.cob===cob);if(f.length)o[s.id]=f;});return o;}
 function setPulSup(t){PUL_T_SUP=t;renderPulsoSup();}
 function renderPulsoSup(){const box=$('sPulso');if(!box)return;const t=PUL_T_SUP;
-  const rows=COBS.map(c=>({c,r:pulsoCalc(pulMapSup(c.id),S.mes,c.id,t)})).filter(x=>x.r);
-  if(!rows.length){box.innerHTML='<h3>📊 Pulso diario del equipo</h3><div class="sub">Carga la mora proyectada del mes para ver la recuperación diaria.</div>';return;}
+  const rows=COBS.map(c=>({c,r:pulsoCalc(pulMapSup(c.id),S.mes,c.id,t,true)})).filter(x=>x.r);
+  if(!rows.length){box.innerHTML='<h3>📊 Pulso diario del equipo</h3><div class="sub">Aparece desde el segundo corte de mora del mes (el primero es el punto de partida).</div>';return;}
   const conR=rows.filter(x=>x.r.rojos.length),cortos=rows.filter(x=>!x.r.u.ok);
   const ordS={bad:0,warn:1,ok:2};rows.sort((a,b)=>(b.r.rojos.length-a.r.rojos.length)||((ordS[a.r.pj?.sem]??3)-(ordS[b.r.pj?.sem]??3))||(b.r.malos-a.r.malos));
   box.innerHTML=`<div class="ch"><div><h3>📊 Pulso diario del equipo</h3><div class="sub">Recuperación del último corte frente a lo necesario por día, proyección y tramos sin recuperar</div></div>${pulToggle(t,'setPulSup')}</div>
@@ -2530,7 +2531,7 @@ function renderPulsoSup(){const box=$('sPulso');if(!box)return;const t=PUL_T_SUP
     <td>${al.length?al.map(x=>`<span class="badge" style="background:${x.niv==='r'?'#fee2e2':'#fef3c7'};color:${x.niv==='r'?'#991b1b':'#92400e'};font-weight:800;margin:1px">${esc(x.cal)}${x.sin?' · '+x.sin+'d':' · ↓'}</span>`).join(''):'<span class="xs mut">—</span>'}</td>
     <td><button class="btn ghost sm" onclick="verPulso('${c.id}')">Ver</button></td></tr>`;}).join('')}</tbody></table></div>
   <div class="xs mut" style="margin-top:6px">🔴 tramo con 3 o más cortes seguidos sin recuperar · 🟡 2 cortes sin recuperar o bajando 2 cortes seguidos · "Necesario" = lo que le faltaba para la meta repartido en los días laborales que quedaban.</div>`;}
-function verPulso(cob){const t=PUL_T_SUP,r=pulsoCalc(pulMapSup(cob),S.mes,cob,t);if(!r)return;
+function verPulso(cob){const t=PUL_T_SUP,r=pulsoCalc(pulMapSup(cob),S.mes,cob,t,true);if(!r)return;
   modal(`<h3 style="margin:0 0 4px">📊 ${esc(COB_BY_ID[cob].corto)} · pulso diario</h3><div class="sub" style="margin-bottom:6px">Corte ${dmy(r.u.d)}</div>${pulsoHTML(r,t,'chMPulso',pulToggle(t,"(t=>{PUL_T_SUP=t;closeModal();renderPulsoSup();verPulso('"+cob+"')})"))}<div style="text-align:right;margin-top:10px"><button class="btn ghost" onclick="closeModal()">Cerrar</button></div>`);
   $('modalBox').style.maxWidth='760px';pulsoChart('chMPulso',r);}
 function renderCGest(){const id=S.cob,arr=S.gest[id]||[];const q=calidadDe(arr);const cl=(S.listado[id]?.cl)||[];const st=gestSet(id);const sin=cl.filter(x=>!st.has(String(x.cod)));
@@ -2620,7 +2621,7 @@ function svInsData(){
   const z=ult?moraZona(ult):null;
   return {rows,ritmo,z,mL:sw?sl/sw:null,mC:sw?sc/sw:null,pRet:rm?ret/rm:null,pRefi:fm?refi/fm:null,corte:ult?ult.id:null};
 }
-function svInsTramo(ins){try{ins.pul=pulsoCalc(S.moraCob,S.mes,'__ALL','L');}catch(e){ins.pul=null;}try{ins.pulC=pulsoCalc(S.moraCob,S.mes,'__ALL','C');}catch(e){ins.pulC=null;}}
+function svInsTramo(ins){try{ins.pul=pulsoCalc(S.moraCob,S.mes,'__ALL','L',true);}catch(e){ins.pul=null;}try{ins.pulC=pulsoCalc(S.moraCob,S.mes,'__ALL','C',true);}catch(e){ins.pulC=null;}}
 function svInsRender(ins){
   let box=$('svInsight');
   if(!box){box=document.createElement('div');box.id='svInsight';$('c-inicio').appendChild(box);}
