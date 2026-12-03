@@ -2752,7 +2752,7 @@ function renderCCartera(){
   pager('cPager',arr.length,cPage,'cGo');
 }
 function renderCMora(){
-  const dias=Object.keys(S.moraCob||{}).sort();const ult=dias[dias.length-1],ant=dias[dias.length-2];
+  const dias=Object.keys(S.moraCob||{}).filter(d=>d.slice(0,7)===S.mes).sort();const ult=dias[dias.length-1],ant=dias[dias.length-2];
   const tot=f=>(S.moraCob[f]||[]).find(x=>x.cal==='Total');const p=pctsF(ult?tot(ult):null),pa=pctsF(ant?tot(ant):null);
   const dl=(a,b)=>(a==null||b==null)?'':` <span class="${a-b>0?'ok':a-b<0?'bad':'mut'}">${a-b>0?'▲':a-b<0?'▼':'='} ${fmt(Math.abs(a-b)*100,2)} pp</span>`;
   $('cMoKpis').innerHTML=ult?kpiCard('✅','% Libera',pctTxt(p.pl,2),'Corte '+dmy(ult)+dl(p.pl,pa.pl),null,null,'#dcfce7')+kpiCard('🛡️','% Contiene',pctTxt(p.pc,2),'Saldo contenido'+dl(p.pc,pa.pc),null,null,'#e0e7ff')+kpiCard('📈','% Contiene total',pctTxt(p.pct,2),'Libera + Contiene'+dl(p.pct,pa.pct),null,null,'#fff1cc')
