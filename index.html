@@ -2297,8 +2297,7 @@ async function credCanvas(d){
   x.fillStyle='#fff';credRR(x,QX,QY,QS,QS,16);x.fill();
   const okQ=credQR(x,d.tok?`${CRED_URL}?v=${d.tok}`:`${CRED_EMPRESA}\n${credSA(d.nombres)}\nCI ${d.cedula||''}\n${credSA(d.cargo)}`,QX+14,QY+14,QS-28);
   if(!okQ){x.fillStyle='#0a1f44';x.font='16px Arial, sans-serif';x.fillText('QR no disponible sin conexión',W/2,QY+QS/2);}
-  x.fillStyle='#e8c872';x.font='bold 18px Arial, sans-serif';x.fillText('COBRADOR AUTORIZADO',W/2,QY+QS+34);
-  x.fillStyle='#9db4e0';x.font='15px Arial, sans-serif';x.fillText('Escanea el código para verificar',W/2,QY+QS+58);
+  x.fillStyle='#e8c872';x.font='bold 22px Arial, sans-serif';x.fillText('CREDENCIAL DIGITAL',W/2,QY+QS+44);
   return c;}
 async function credMostrar(id,d){
   const u=(await credCanvas(d)).toDataURL('image/png');
