@@ -783,7 +783,9 @@ function telWa(t){let s=String(t||'').replace(/\D/g,'');if(!s)return '';if(s.sta
 function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),ms);}
 function modal(html){$('modalBox').style.maxWidth='';$('modalBox').innerHTML=html;$('modal').classList.add('on');}
 function closeModal(){$('modal').classList.remove('on');}
-$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+let _mdFondo=false;
+['mousedown','touchstart'].forEach(ev=>$('modal').addEventListener(ev,e=>{_mdFondo=e.target.id==='modal';},{passive:true}));
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&_mdFondo)closeModal();});
 function semIdx(dia){return Math.floor((Number(dia.slice(8,10))-1)/7);}
 function semanasMes(mes){const n=diasMes(mes),out=[];for(let s=0;s*7<n;s++){const a=s*7+1,b=Math.min(n,a+6);out.push({i:s,a,b,dias:b-a+1});}return out;}
 function diaTranscurrido(mes){const h=hoyYMD();if(h.slice(0,7)===mes)return Number(h.slice(8,10));return h>mes?diasMes(mes):0;}
