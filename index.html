@@ -2463,7 +2463,7 @@ function perfilDe(id){const k=(S.perfiles&&S.perfiles[id])||PERFIL_DEF[id]||'';r
 function nivelDe(v,th){if(v==null)return null;const x=Math.round(v*10000)/100;return x>=th[0]?1:x>=th[1]?2:x>=th[2]?3:4;}
 /* datos de comisión de un cobrador a partir de sus cortes de mora {fecha:[filas]} */
 function comisCalc(moraCob,perfil){const P=PERFILES[perfil];if(!P)return null;
-  const dias=Object.keys(moraCob||{}).sort();let f=null,d=null;
+  const dias=Object.keys(moraCob||{}).filter(x=>x.slice(0,7)===S.mes).sort();let f=null,d=null;
   for(let i=dias.length-1;i>=0;i--){const t=(moraCob[dias[i]]||[]).find(x=>x.cal==='Total');if(t&&t.si){f=t;d=dias[i];break;}}
   if(!f)return null;const p=pctsF(f);
   const mk=(v,th)=>{const n=nivelDe(v,th);const sig=n>1?th[n-2]:null;const falta=sig!=null?Math.max(0,sig-Math.round(v*10000)/100):0;
@@ -2492,7 +2492,7 @@ function renderCComision(){const box=$('cComis');if(!box)return;
   const pk=perfilDe(S.cob);
   if(!pk){box.innerHTML='<h3>🏆 META COMISIONES</h3><div class="sub">Tu supervisor aún no te asigna un perfil.</div>';return;}
   const r=comisCalc(S.moraCob,pk);
-  if(!r){box.innerHTML=`<h3>🏆 META COMISIONES</h3><div class="sub">Perfil <b>${PERFILES[pk].n}</b> · aparecerá cuando tu supervisor cargue la mora proyectada.</div>`;return;}
+  if(!r){box.innerHTML=`<h3>🏆 META COMISIONES</h3><div class="sub">Perfil <b>${PERFILES[pk].n}</b> · aparecerá cuando tu supervisor cargue la mora proyectada de este mes.</div>`;return;}
   box.innerHTML=`<h3>🏆 META COMISIONES</h3><div class="sub">Perfil <b>${r.P.n}</b> · corte ${dmy(r.d)} · saldo inicial ${m0(r.si)}</div>`+comisBloque('LIBERA','✅',r.L,r.P,'L')+comisBloque('CONTIENE TOTAL','🛡️',r.C,r.P,'C');
   comisSel('L',r.L.n);comisSel('C',r.C.n);}
 /* ---- supervisor ---- */
@@ -2502,7 +2502,7 @@ async function setPerfil(id,k){const p={};COBS.forEach(c=>p[c.id]=perfilDe(c.id)
 function renderComis(){const tb=$('tbComis');if(!tb)return;
   const filas=COBS.map(c=>{const pk=perfilDe(c.id),r=pk?comisCalc(svDatos(c.id).moraCob,pk):null;return {c,pk,r};});
   const ult=filas.map(x=>x.r&&x.r.d).filter(Boolean).sort().pop();
-  $('cmSub').textContent=ult?`Último corte de mora: ${dmy(ult)} · ${COBS.length} cobradores`:'Aún no hay mora proyectada cargada';
+  $('cmSub').textContent=ult?`Último corte de mora: ${dmy(ult)} · ${COBS.length} cobradores`:'Aún no hay mora proyectada cargada en este mes';
   const cnt=(k)=>[1,2,3,4].map(n=>filas.filter(x=>x.r&&x.r[k].n===n).length);const cl=cnt('L'),cc=cnt('C');
   $('cmSum').innerHTML=`<div class="s">Libera · N1 / N2 / N3 / N4<b>${cl.join(' / ')}</b></div><div class="s">Contiene total · N1 / N2 / N3 / N4<b>${cc.join(' / ')}</b></div>`;
   const cel=(o)=>o?`<td class="num b">${pctTxt(o.v,2)}</td><td class="center">${nivBadge(o.n)}</td><td class="sm">${o.n===1?'<span style="color:#166534;font-weight:700">Nivel máximo</span>':`N${o.n-1}: ${fmt(o.faltaPP,2)} pp<div class="xs mut">≈ ${m0(o.faltaUSD)}</div>`}</td>`:'<td class="mut center" colspan="3">sin corte</td>';
