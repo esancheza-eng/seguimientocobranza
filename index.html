@@ -426,7 +426,7 @@ canvas{max-width:100%}
 <section class="sec" id="s-mora">
   <div class="card">
     <div class="ch"><div><h3>Mora proyectada por cobrador</h3><div class="sub">% Libera = (Saldo Libera + Recaudado) ÷ Saldo Inicial · % Contiene = Saldo Contiene ÷ Saldo Inicial · % Contiene Total = suma de ambos</div></div>
-      <div class="fbar" style="margin:0"><label class="sm b">Corte</label><select id="moFecha" class="inp" onchange="renderMora()"></select></div></div>
+      <div class="fbar" style="margin:0"><label class="sm b">Mes</label><select id="moMes" class="inp" onchange="cambiarMesMora(this.value)"></select><select id="moFecha" style="display:none"></select></div></div>
     <div class="grid g4" id="moKpis"></div>
   </div>
   <div class="grid g2" style="margin-top:14px">
@@ -1146,6 +1146,7 @@ async function iniciar(ses){
     goTab('c-inicio');
   }
 }
+function cambiarMesMora(m){if(!m)return;$('selMes').value=m;return cambiarMes(m);}
 async function cambiarMes(m){S.mes=m;S.unsub.forEach(f=>{try{f()}catch(e){}});S.unsub=[];
   if(S.rol==='cob'){$('hdT2').textContent='Cobranza Zona Milagro · '+mesNombre(S.mes);await cargarCob();renderTab(tabActual);return;}
   await cargarSup();renderTab(tabActual);}
@@ -1455,9 +1456,12 @@ function renderMetaMora(){
 }
 function renderMora(){
   try{renderPulsoSup();}catch(e){console.error(e);}
-  const sel=$('moFecha'),prev=sel.value;
-  sel.innerHTML=S.mora.length?[...S.mora].reverse().map(s=>`<option value="${s.id}">${dmy(s.id)}</option>`).join(''):'<option value="">Sin cortes</option>';
-  if(prev&&S.mora.some(s=>s.id===prev))sel.value=prev;
+  const mSel=$('moMes'),meses=[...new Set(S.mora.map(s=>s.id.slice(0,7)))].sort().reverse();
+  mSel.innerHTML=meses.length?meses.map(m=>`<option value="${m}">${mesNombre(m)}</option>`).join(''):'<option value="">Sin cortes</option>';
+  mSel.value=meses.includes(S.mes)?S.mes:(meses[0]||'');
+  const delMes=S.mora.filter(s=>s.id.slice(0,7)===mSel.value),sel=$('moFecha');
+  sel.innerHTML=delMes.length?delMes.map(s=>`<option value="${s.id}">${dmy(s.id)}</option>`).join(''):'<option value="">Sin cortes</option>';
+  sel.value=delMes.length?delMes[delMes.length-1].id:'';
   const snap=S.mora.find(s=>s.id===sel.value);const i=S.mora.indexOf(snap);const ant=i>0?S.mora[i-1]:null;
   const z=moraZona(snap),za=moraZona(ant);
   const dlt=(a,b)=>(a==null||b==null)?'':`<span class="xs ${a-b>0?'ok':a-b<0?'bad':'mut'}">${a-b>0?'▲':a-b<0?'▼':'='} ${fmt(Math.abs(a-b)*100,2)} pp</span>`;
@@ -1486,8 +1490,8 @@ function renderTramos(){
     '<tfoot><tr><td>Zona</td>'+TRAMOS.concat(['Total']).map(t=>{const v=val(t==='Total'&&snap&&snap.zt&&snap.zt.si?snap.zt:tot[t]);return `<td class="center">${v==null?'—':moMetric==='si'?m0(v):pctTxt(v,2)}</td>`;}).join('')+'</tr></tfoot>';
 }
 function renderMoraChart(){
-  const id=$('moCobChart').value;const labs=S.mora.map(s=>dmy(s.id).slice(0,5));
-  const ser=S.mora.map(s=>id?pctsF(moraTot(s,id)):moraZona(s)||{});
+  const id=$('moCobChart').value,lm=S.mora.filter(s=>s.id.slice(0,7)===$('moMes').value);const labs=lm.map(s=>dmy(s.id).slice(0,5));
+  const ser=lm.map(s=>id?pctsF(moraTot(s,id)):moraZona(s)||{});
   mkChart('chMora',{type:'line',data:{labels:labs,datasets:[
     {label:'% Contiene total',data:ser.map(p=>p.pct!=null?+(p.pct*100).toFixed(2):null),borderColor:'#0a1f44',backgroundColor:'rgba(10,31,68,.08)',fill:true,tension:.3,pointRadius:4},
     {label:'% Contiene',data:ser.map(p=>p.pc!=null?+(p.pc*100).toFixed(2):null),borderColor:'#2563eb',tension:.3,pointRadius:3},
