@@ -958,6 +958,11 @@ function tiResumen(){
   const M=tiMora(),z=M.zona,ret=tiRetiros(),rf=tiRefis(),lc=tiListadoCli();
   const rA={},fA={},lA={};let rT=0,rN=new Set(),fT=0,fN=0,lN=new Set(),lS=0;
   ret.forEach(x=>{const k=tiKeyDe(x.tienda);if(!k)return;const o=rA[k]=rA[k]||{m:0,r:new Set()};o.m+=x.monto;o.r.add(x.r.id);rT+=x.monto;rN.add(x.r.id);});
+  const bA={},bT={SI:new Set(),PENDIENTE:new Set(),OTRO:new Set()};
+  ret.forEach(x=>{const k=tiKeyDe(x.tienda);if(!k)return;const e=estBaja(x.r),o=bA[k]=bA[k]||{SI:new Set(),PENDIENTE:new Set(),OTRO:new Set()};o[e].add(x.r.id);bT[e].add(x.r.id);});
+  const bajaCel=(k)=>{const o=bA[k];if(!o)return '<span class="mut">—</span>';const b=(e,t,bg,fg)=>o[e].size?`<span class="badge" onclick="tiActa('${k}','${e}')" title="Ver acta de retiro (foto del cobrador)" style="cursor:pointer;background:${bg};color:${fg};font-weight:800;margin:1px">${t} · ${o[e].size}</span>`:'';
+    return (b('SI','DADO DE BAJA','#dcfce7','#166534')+b('PENDIENTE','PENDIENTE','#fef3c7','#92400e')+b('OTRO','OTRO','#e0e7ff','#3730a3'))||'<span class="mut">—</span>';};
+  const bajaTot=['SI','PENDIENTE'].map(e=>`${e==='SI'?'DADO DE BAJA':'PENDIENTE'} · ${bT[e].size}`).join(' / ');
   rf.forEach(x=>{const k=tiKeyDe(x.tienda);if(!k)return;const o=fA[k]=fA[k]||{m:0,n:0};o.m+=(+x.saldo||0);o.n++;fT+=(+x.saldo||0);fN++;});
   lc.forEach(x=>{const o=lA[x.k]=lA[x.k]||{cli:0,nc:0,s:0};o.cli++;o.nc+=x.nc;o.s+=x.sc;lN.add(x.cob+'|'+x.c.cod);lS+=x.sc;});
   const kp=`<div class="grid g4" style="margin-bottom:14px">`+
@@ -967,17 +972,42 @@ function tiResumen(){
     kpiCard('🔁','Refinanc. a la fecha (listado)',m0(fT),`${fN} crédito${fN===1?'':'s'} · ${mesNombre(TI.mes)}`,null,null,'#fff1cc')+`</div>`;
   const cl=(v,zv)=>v==null?'':(v>=zv?'ok':'bad');
   const rows=Object.values(M.por).map(o=>({...o,...M.P(o.tot)})).sort((a,b)=>(a.pct??9)-(b.pct??9)).map(o=>{const a=rA[o.k]||{m:0,r:new Set()},b=fA[o.k]||{m:0,n:0},c=lA[o.k]||{cli:0,nc:0,s:0};
-    return `<tr><td class="cobn nowrap"><a href="#" onclick="tiVerLs('${o.k}');return false">${esc(o.n)}</a></td><td class="num">${m0(o.tot?o.tot.si:0)}</td><td class="num"><span class="az-tg ${cl(o.pl,z.pl)}">${pctTxt(o.pl,2)}</span></td><td class="num"><span class="az-tg ${cl(o.pct,z.pct)}">${pctTxt(o.pct,2)}</span></td><td class="num">${m$(a.m)}</td><td class="num">${a.r.size}</td><td class="num">${m$(b.m)}</td><td class="num">${b.n}</td><td class="num">${fmt(c.cli,0)}</td><td class="num">${m$(c.s)}</td></tr>`;}).join('');
+    return `<tr><td class="cobn nowrap"><a href="#" onclick="tiVerLs('${o.k}');return false">${esc(o.n)}</a></td><td class="num">${m0(o.tot?o.tot.si:0)}</td><td class="num"><span class="az-tg ${cl(o.pl,z.pl)}">${pctTxt(o.pl,2)}</span></td><td class="num"><span class="az-tg ${cl(o.pct,z.pct)}">${pctTxt(o.pct,2)}</span></td><td class="num">${m$(a.m)}</td><td class="num">${a.r.size}</td><td class="nowrap">${bajaCel(o.k)}</td><td class="num">${m$(b.m)}</td><td class="num">${b.n}</td><td class="num">${fmt(c.cli,0)}</td><td class="num">${m$(c.s)}</td></tr>`;}).join('');
   const faltan=TI_ACT.filter(t=>!M.por[tiN(t)]);
   const sinT=ret.filter(x=>!tiKeyDe(x.tienda)).reduce((t,x)=>t+x.monto,0);
   const tr=M.cals.map(c=>{const p=M.P(c);return `<tr><td class="b">${esc(c.cal)}</td><td class="num">${m0(c.si)}</td><td class="num">${m0(c.sl+c.sr)}</td><td class="num">${pctTxt(p.pl,2)}</td><td class="num">${m0(c.sc)}</td><td class="num">${pctTxt(p.pct,2)}</td></tr>`;}).join('');
   return tiTools()+kp+
-   `<div class="card"><h3>Tiendas activas · de menor a mayor Contiene total</h3><div class="sub">Zona = suma de las ${Object.keys(M.por).length} tiendas activas · verde = igual o mejor que la zona, rojo = debajo de la zona</div><div class="tw"><table><thead><tr><th>Tienda</th><th class="num">Saldo inicial</th><th class="num">Libera</th><th class="num">Contiene total</th><th class="num">Retiros $</th><th class="num">Reg.</th><th class="num">Refinanc. $</th><th class="num">Créd.</th><th class="num">Clientes listado</th><th class="num">Saldo listado</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="font-weight:800;background:#f4f7fc"><td>ZONA (activas)</td><td class="num">${m0(z.si)}</td><td class="num">${pctTxt(z.pl,2)}</td><td class="num">${pctTxt(z.pct,2)}</td><td class="num">${m$(rT)}</td><td class="num">${rN.size}</td><td class="num">${m$(fT)}</td><td class="num">${fN}</td><td class="num">${fmt(lN.size,0)}</td><td class="num">${m$(lS)}</td></tr></tfoot></table></div>
+   `<div class="card"><h3>Tiendas activas · de menor a mayor Contiene total</h3><div class="sub">Zona = suma de las ${Object.keys(M.por).length} tiendas activas · verde = igual o mejor que la zona, rojo = debajo de la zona</div><div class="tw"><table><thead><tr><th>Tienda</th><th class="num">Saldo inicial</th><th class="num">Libera</th><th class="num">Contiene total</th><th class="num">Retiros $</th><th class="num">Reg.</th><th>DADO DE BAJA - PENDIENTE</th><th class="num">Refinanc. $</th><th class="num">Créd.</th><th class="num">Clientes listado</th><th class="num">Saldo listado</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="font-weight:800;background:#f4f7fc"><td>ZONA (activas)</td><td class="num">${m0(z.si)}</td><td class="num">${pctTxt(z.pl,2)}</td><td class="num">${pctTxt(z.pct,2)}</td><td class="num">${m$(rT)}</td><td class="num">${rN.size}</td><td class="xs nowrap">${bajaTot}</td><td class="num">${m$(fT)}</td><td class="num">${fN}</td><td class="num">${fmt(lN.size,0)}</td><td class="num">${m$(lS)}</td></tr></tfoot></table></div>
    ${faltan.length?`<div class="info" style="margin-top:10px">Tiendas activas que no vienen en el archivo de este corte: ${faltan.map(esc).join(', ')}.</div>`:''}
    ${sinT>0?`<div class="info" style="margin-top:10px">Hay ${m$(sinT)} en retiros que no se pudieron ligar a una tienda activa (tienda inactiva o sin tienda).</div>`:''}</div>
    <div class="card" style="margin-top:14px"><h3>Zona por tramo de calificación</h3><div class="sub">Solo tiendas activas · corte ${dmy(TI.corte)}</div><div class="tw"><table><thead><tr><th>Tramo</th><th class="num">Saldo inicial</th><th class="num">Libera $</th><th class="num">Libera %</th><th class="num">Contiene $</th><th class="num">Contiene total %</th></tr></thead><tbody>${tr}</tbody></table></div></div>
    <div class="xs mut" style="margin-top:8px">Retiros: lo que registran los cobradores (mismo dato del panel de supervisión), ligado a la tienda de cada crédito. Refinanciamientos y listado: lo que subes en "Cargar datos" del panel de cobranza, ligado por Tienda Factura.</div>`;
 }
+/* ---- acta de retiro ---- */
+function tiActasDe(k,est){const m=new Map();
+  tiRetiros().forEach(x=>{if(tiKeyDe(x.tienda)!==k||estBaja(x.r)!==est)return;let o=m.get(x.r.id);if(!o){o={r:x.r,ccs:[],monto:0};m.set(x.r.id,o);}if(x.cc)o.ccs.push(x.cc);o.monto+=x.monto;});
+  return [...m.values()].sort((a,b)=>String(a.r.dia).localeCompare(String(b.r.dia)));}
+let _actaF=[];
+async function tiActa(k,est){const L=tiActasDe(k,est);if(!L.length)return toast('No hay retiros para mostrar');
+  const tit=(est==='SI'?'DADO DE BAJA':est)+' · '+(TI_KEY.get(k)||'');
+  modal(`<h3>📄 Acta de retiro · ${esc(tit)}</h3><div class="sub">Cargando fotos…</div>`);$('modalBox').style.maxWidth='780px';
+  const lim=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  try{
+    const fotos=await Promise.all(L.map(o=>DB.get('fotos/'+o.r.id).then(d=>(d&&d.imgs)||[]).catch(()=>null)));
+    _actaF=[];
+    const bloques=L.map((o,i)=>{const r=o.r,cl=r.cliente||{},cob=COB_BY_ID[r.cob],imgs=fotos[i];
+      const base=['Acta-retiro',lim(cl.nom||'cliente'),lim(cob?.corto||r.cob||''),(r.dia||'').split('-').reverse().join('-')].filter(Boolean).join('_');
+      const idx=[];(imgs||[]).forEach((x,j)=>{idx.push(_actaF.length);_actaF.push({d:x,n:`${base}_${j+1}.jpg`,t:`${cl.nom||''} · ${cob?.corto||r.cob||''} · ${dmy(r.dia)} · ${m$(o.monto)}`});});
+      return `<div class="acta-bl" style="border:1px solid #e4e9f2;border-radius:12px;padding:10px 12px;margin-bottom:12px"><div class="b">${esc(cl.nom||'—')} <span class="xs mut">${esc(cl.ced||'')}</span></div><div class="xs mut" style="margin-bottom:8px">${dmy(r.dia)} · ${esc(cob?.corto||r.cob||'')} · créd. ${esc(o.ccs.join(', ')||'—')} · <b>${m$(o.monto)}</b></div>`+
+        (imgs===null?'<div class="mut sm">No se pudieron cargar las fotos de este retiro.</div>':imgs.length?imgs.map((x,j)=>`<img src="${x}" alt="acta de retiro" style="max-width:100%;border-radius:8px;display:block"><div style="margin:4px 0 10px"><button class="btn ghost sm az-noprint" onclick="tiActaBajar(${idx[j]})">⬇ Descargar foto</button></div>`).join(''):'<div class="mut sm">Este retiro no tiene foto guardada (aún se está enviando o no se guardó).</div>')+'</div>';}).join('');
+    modal(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;font-size:15px">📄 Acta de retiro · ${esc(tit)}</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${_actaF.length?'<button class="btn sm" onclick="tiActaImprimir()">🖨 Imprimir</button>'+(_actaF.length>1?'<button class="btn ghost sm" onclick="tiActaBajarTodas()">⬇ Descargar todas</button>':''):''}<button class="btn ghost sm" onclick="closeModal()">Cerrar</button></div></div><div id="actaCont" class="foto-vis">${bloques}</div>`);
+    $('modalBox').style.maxWidth='780px';
+  }catch(e){console.error(e);modal('<h3>📄 Acta de retiro</h3><div class="mut" style="padding:12px 0">No se pudieron cargar las fotos ('+esc(e.code||e.message||'error')+').</div><button class="btn ghost block" onclick="closeModal()">Cerrar</button>');}}
+function tiActaBajar(i){const f=_actaF[i];if(!f)return;const a=document.createElement('a');a.href=f.d;a.download=f.n;document.body.appendChild(a);a.click();document.body.removeChild(a);}
+function tiActaBajarTodas(){_actaF.forEach((_,i)=>setTimeout(()=>tiActaBajar(i),i*500));}
+function tiActaImprimir(){if(!_actaF.length)return;const w=window.open('','_blank');if(!w)return toast('Permite las ventanas emergentes para imprimir');
+  w.document.write('<html><head><meta charset="utf-8"><title>Acta de retiro</title><style>body{margin:12px;font-family:Arial,sans-serif}.pg{page-break-after:always;text-align:center}.pg img{max-width:100%;max-height:92vh}.pg div{font-size:12px;margin-bottom:6px;text-align:left}</style></head><body>'+_actaF.map(f=>`<div class="pg"><div>${esc(f.t)}</div><img src="${f.d}"></div>`).join('')+'</body></html>');
+  w.document.close();w.focus();setTimeout(()=>w.print(),600);}
 function tiVerLs(k){TI.lsT=k;TI.lsPage=0;tiGo('ti-listado');}
 /* ---- retiros ---- */
 function tiSelRet(k){TI.reT=k;tiRender();}
