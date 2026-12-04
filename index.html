@@ -1880,8 +1880,7 @@ async function leerListado(file){if(!file)return;$('lsRes').innerHTML='<div clas
     LS_RAW.forEach(r=>{r._fvi=parseDate(r['Fecha Vencimiento Inicial']);r._fvf=parseDate(r['Fecha Vencimiento Final']);
       if(r._fvi)S1.add(ymdUTC(r._fvi).slice(0,7));if(r._fvf)S2.add(ymdUTC(r._fvf).slice(0,7));S3.add(normCalif(r['Calificación Cliente Mensual'])||'(vacía)');S4.add(String(r['Origen Factura']??'').trim()||'(vacía)');});
     // valores por defecto: 2026 de mayo a noviembre; A a E1; origen sin "Origen Factura" ni vacías
-    const yr=new Date().getFullYear(),mesH=new Date().getMonth()+1;
-    const defYM=k=>{const [y,m]=k.split('-').map(Number);return y===yr&&m>=5&&m<=mesH;};
+    const V7=new Set(ventana7());const defYM=k=>V7.has(k);
     LS_F={fvi:[...S1].sort(),fvf:[...S2].sort(),cal:[...S3].sort((a,b)=>(RANK_CAL[a]??9)-(RANK_CAL[b]??9)),ori:[...S4].sort(),
       sel:{fvi:new Set([...S1].filter(defYM)),fvf:new Set([...S2].filter(defYM)),cal:new Set([...S3].filter(c=>['A','B','C','D','E','E1'].includes(c))),ori:new Set([...S4].filter(o=>/trx-393|trx-142/i.test(o)))}};
     pintarFiltrosLs(file.name);procesarListado();
@@ -1890,12 +1889,15 @@ function ymLbl(k){const [y,m]=k.split('-');return MESES[+m-1].slice(0,3)+' '+y.s
 function pintarFiltrosLs(nombre){const g=(k,t,lbl)=>{const vals=LS_F[k];const byY={};
     return `<div class="fgroup"><div class="t">${t}<span onclick="lsAll('${k}')">todos / ninguno</span></div><div class="chips">${vals.map(v=>`<span class="chip ${LS_F.sel[k].has(v)?'on':''}" onclick="lsTog('${k}',this,'${esc(v).replace(/'/g,"\\'")}')">${lbl?lbl(v):esc(v)}</span>`).join('')}</div></div>`;};
   $('lsFiltros').innerHTML=`<div class="okbox">📄 ${esc(nombre)} · ${fmt(LS_RAW.length,0)} filas de crédito</div>`+
-    `<details style="margin-top:8px"><summary class="sm b" style="cursor:pointer;color:var(--navy)">⚙️ Filtros (por defecto: 2026 de mayo a ${MESES[new Date().getMonth()]}, A–E1, Origen: solo Refinanciamiento trx-393 y Facturación trx-142)</summary>`+
+    `<details style="margin-top:8px"><summary class="sm b" style="cursor:pointer;color:var(--navy)">⚙️ Filtros (por defecto: ${ventana7Txt()} · 7 meses, A–E1, Origen: solo Refinanciamiento trx-393 y Facturación trx-142)</summary>`+
     g('fvi','📅 Fecha Vencimiento Inicial',ymLbl)+g('fvf','📅 Fecha Vencimiento Final',ymLbl)+g('cal','🏷️ Calificación Cliente Mensual')+g('ori','🧾 Origen Factura')+`</details>`+
     `<div class="fld" style="margin-top:10px"><label>Fecha de la foto <span class="xs mut">(por defecto, el día anterior)</span></label><input type="date" id="lsFecha" class="inp" value="${ayerYMD()}" max="${hoyYMD()}"></div><label class="sm" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="lsTambienRefi" checked> Tomar también los refinanciamientos de este archivo (todas las fechas)</label>`;
   $('lsFiltros').classList.remove('hidden');}
 function lsTog(k,el,v){const s=LS_F.sel[k];s.has(v)?s.delete(v):s.add(v);el.classList.toggle('on');procesarListado();}
 function lsAll(k){const s=LS_F.sel[k];if(s.size===LS_F[k].length)s.clear();else LS_F[k].forEach(v=>s.add(v));pintarFiltrosLs(document.querySelector('#lsFiltros .okbox')?.textContent.replace('📄 ','').split(' · ')[0]||'');procesarListado();}
+/* ventana de vencimientos: 7 meses = mes actual y los 6 anteriores (se corre sola cada mes, cruza de año) */
+function ventana7(){const d=new Date(),o=[];for(let i=6;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);o.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'));}return o;}
+function ventana7Txt(){const v=ventana7(),f=k=>{const [y,m]=k.split('-');return MESES[+m-1]+' '+y;};return f(v[0])+' a '+f(v[6]);}
 function corteMesUTC(){const h=new Date();return Date.UTC(h.getFullYear(),h.getMonth()+1,0);}
 let LS_OUT=null;
 function procesarListado(){
@@ -3424,7 +3426,7 @@ async function azLsIdxLoad(){if(AZ.lsIdx)return;let d=null;try{d=await DB.get('c
 async function azRfLoad(mes){AZ.rfMes=mes;let d=null;try{d=await DB.get('config/austrorefi_'+mes);}catch(e){console.error(e);}d=d||{};delete d.id;d.items=d.items||{};d.hist=d.hist||{};AZ.rf=d;}
 function azCobSets(){const o={};AZ_COORDS_DEF.forEach(n=>{const s=azActSet('cob',n);const ks=azCuts();for(let i=ks.length-1;i>=0;i--){const D=((AZ.dets[ks[i]]||{}).cob||{})[azId(n)];if(D){D.items.forEach(it=>s.add(azEK(it.n)));break;}}o[n]=s;});return o;}
 function azLsProc(rows){
-  const yr=new Date().getFullYear(),mesH=new Date().getMonth()+1,okYM=k=>{const [y,m]=k.split('-').map(Number);return y===yr&&m>=5&&m<=mesH;};
+  const V7=new Set(ventana7()),okYM=k=>V7.has(k);
   const corte=corteMesUTC(),cl={};let filas=0,dupl=0;
   rows.forEach(r=>{const cobN=azStr(r['Nombre Cobrador Actual']).replace(/\s+/g,' ');if(!cobN)return;
     const fvi=parseDate(r['Fecha Vencimiento Inicial']),fvf=parseDate(r['Fecha Vencimiento Final']);
@@ -3492,7 +3494,7 @@ function azPrevLs(){
   const rows=d.files.map((f,i)=>`<tr><td class="xs"><b>${esc(f.coordinador||f.archivo)}</b><div class="mut">${esc(f.archivo)} · ${fmt(f.filasRaw,0)} filas · ${f.cobs.size} cobradores</div></td><td><select class="inp" style="padding:5px 8px;font-size:12.5px" onchange="AZ.tmpL.files[${i}].n=this.value"><option value="">— elegir —</option>${AZ_COORDS_DEF.map(n=>`<option value="${esc(n)}" ${n===f.n?'selected':''}>${esc(azNom(n))}</option>`).join('')}</select></td><td class="num">${fmt(f.cl.length,0)}</td><td class="num">${m0(f.cl.reduce((t,x)=>t+x.sc,0))}</td><td class="num">${f.rf.length}</td><td class="num">${m0(f.rf.reduce((t,x)=>t+x.saldo,0))}</td></tr>`).join('');
   return `<div class="okbox" style="background:#fff"><div class="tw"><table><thead><tr><th>Archivo</th><th>Coordinación</th><th class="num">Clientes</th><th class="num">Saldo crédito</th><th class="num">Refis del mes</th><th class="num">Monto refis</th></tr></thead><tbody>${rows}</tbody></table></div>
 <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="az-lbl" style="margin:0">Fecha de la foto</span><input type="date" class="inp" style="width:auto;padding:7px 10px" value="${esc(d.fecha||'')}" max="${hoyYMD()}" onchange="AZ.tmpL.fecha=this.value"></div></div>
-<div class="warnbox">Listado: mismas reglas de tu panel (vencimientos de mayo a ${MESES[new Date().getMonth()]} ${new Date().getFullYear()}, calificación A a E1, origen trx-393 y trx-142, agrupado por cliente). Refinanciamientos: Fecha Crédito de ${mesNombre(ayerYMD().slice(0,7))} y origen Refinanciamiento. Se guardan cédula, teléfono y dirección de los clientes.</div>
+<div class="warnbox">Listado: mismas reglas de tu panel (vencimientos de ${ventana7Txt()} (7 meses), calificación A a E1, origen trx-393 y trx-142, agrupado por cliente). Refinanciamientos: Fecha Crédito de ${mesNombre(ayerYMD().slice(0,7))} y origen Refinanciamiento. Se guardan cédula, teléfono y dirección de los clientes.</div>
 <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="azPublicarLs(this)">🚀 Publicar listado en línea</button><button class="btn ghost" onclick="AZ.tmpL=null;azRender()">Cancelar</button></div>`;
 }
 const azSelC=(val,fn,todas)=>`<span class="lb">Coordinación</span><select class="inp" onchange="${fn}(this.value)">${todas?`<option value="">Zona Austro (todas)</option>`:''}${AZ_COORDS_DEF.map(n=>`<option value="${esc(n)}" ${n===val?'selected':''}>${esc(azNom(n))}</option>`).join('')}</select>`;
