@@ -448,6 +448,29 @@ canvas{max-width:100%}
   </div>
 </section>
 
+<section class="sec" id="s-comp">
+  <div class="card">
+    <div class="ch"><div><h3>🆚 Comparativo de mora proyectada</h3><div class="sub">Compara % Libera y % Contiene Total del mes actual contra un mes anterior · mismo cálculo de Mora proyectada (zona = total del archivo)</div></div></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">
+      <div><div class="xs b mut" style="text-transform:uppercase;margin-bottom:4px">Mes actual</div><select id="cpMesA" class="inp" onchange="renderCmpMora()"></select></div>
+      <div class="b mut" style="padding-bottom:10px">VS</div>
+      <div><div class="xs b mut" style="text-transform:uppercase;margin-bottom:4px">Comparar con</div><select id="cpMesB" class="inp" onchange="renderCmpMora()"></select></div>
+      <div><div class="xs b mut" style="text-transform:uppercase;margin-bottom:4px">Comparar</div><div class="chips" id="cpModo"><span class="chip on" data-k="dia" onclick="setCpModo(this)">Al mismo día</span><span class="chip" data-k="cierre" onclick="setCpModo(this)">Cierre de mes</span></div></div>
+      <div><div class="xs b mut" style="text-transform:uppercase;margin-bottom:4px">Ver</div><select id="cmpCob" class="inp" onchange="renderCmpMora()"></select></div>
+    </div>
+    <div class="xs mut" id="cpInfo" style="margin-top:8px"></div>
+  </div>
+  <div class="grid g4" id="cpKpis" style="margin-top:14px"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Evolución día a día</h3><div class="sub" id="cpChSub">Línea continua = mes actual · punteada = mes comparado</div><div class="chartbox"><canvas id="chComp"></canvas></div></div>
+    <div class="card"><h3>Por tramo de calificación</h3><div class="sub" id="cpTrSub"></div><div class="tw"><table id="tbCpTramos"></table></div><style>#tbCpTramos th,#tbCpTramos td{padding:8px 6px;font-size:12px}</style></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="ch"><div><h3>Por cobrador</h3><div class="sub">Ordenado por mejora en Contiene total · verde = mejoró, rojo = empeoró</div></div><button class="btn ghost" style="padding:7px 12px" onclick="exportCmpMora()">⬇️ Excel</button></div>
+    <div class="tw" style="max-height:none;overflow-y:visible"><table id="tbCmpMora"></table></div>
+  </div>
+</section>
+
 <section class="sec" id="s-cobro">
   <div class="card">
     <div class="ch"><div><h3>Cobro efectivo del mes</h3><div class="sub">Acumulado del mes por cobrador (Cobro_Efectivo_por_Cobrador). El cobro de cada día es la diferencia con el corte anterior.</div></div>
@@ -1139,13 +1162,13 @@ function boot(){
 /* =====================================================================
    NAVEGACIÓN
    ===================================================================== */
-const TABS_SUP=[['s-resumen','📊 Resumen'],['c-inicio','👤 Avance por cobrador'],['s-metas','🎯 Metas y semanas'],['s-retiros','💸 Retiros'],['s-refis','🔁 Refinanciamientos'],['s-mora','📈 Mora proyectada'],['s-cobro','💵 Cobro efectivo'],['s-gest','📝 Gestiones'],['s-listado','📋 Listado'],['s-comis','🏆 Comisiones'],['s-registros','🧾 Registros'],['s-cargar','⬆️ Cargar datos'],['s-equipo','👥 Equipo'],['s-estrat','🎯 Estrategias']];
+const TABS_SUP=[['s-resumen','📊 Resumen'],['c-inicio','👤 Avance por cobrador'],['s-metas','🎯 Metas y semanas'],['s-retiros','💸 Retiros'],['s-refis','🔁 Refinanciamientos'],['s-mora','📈 Mora proyectada'],['s-comp','🆚 Comparativo'],['s-cobro','💵 Cobro efectivo'],['s-gest','📝 Gestiones'],['s-listado','📋 Listado'],['s-comis','🏆 Comisiones'],['s-registros','🧾 Registros'],['s-cargar','⬆️ Cargar datos'],['s-equipo','👥 Equipo'],['s-estrat','🎯 Estrategias']];
 const TABS_COB=[['c-inicio','🏠 Mi avance'],['c-registrar','➕ Registrar'],['c-cartera','📋 Mi cartera'],['c-mora','📈 Mi mora'],['c-estrat','🎯 Estrategias'],['c-cred','🪪 Mi credencial']];
 let tabActual='';
 function goTab(id){tabActual=id;document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id===id));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));window.scrollTo({top:0});renderTab(id);}
 function renderTab(id){
-  const f={'s-resumen':renderResumen,'s-metas':renderMetas,'s-retiros':renderRetiros,'s-refis':renderRefis,'s-mora':renderMora,'s-cobro':renderCobro,'s-gest':renderGest,'s-listado':renderListado,'s-comis':renderComis,'s-registros':renderRegs,'s-cargar':()=>{renderEstado();alInit();},'s-equipo':renderEquipo,'s-estrat':renderSEstrat,
+  const f={'s-resumen':renderResumen,'s-metas':renderMetas,'s-retiros':renderRetiros,'s-refis':renderRefis,'s-mora':renderMora,'s-comp':renderCmpMora,'s-cobro':renderCobro,'s-gest':renderGest,'s-listado':renderListado,'s-comis':renderComis,'s-registros':renderRegs,'s-cargar':()=>{renderEstado();alInit();},'s-equipo':renderEquipo,'s-estrat':renderSEstrat,
     'c-inicio':()=>S.rol==='sup'?renderCInicioSup():renderCInicio(),'c-registrar':()=>{},'c-cartera':renderCCartera,'c-mora':renderCMora,'c-estrat':renderCEstrat,'c-cred':renderCCred}[id];
   try{f&&f();}catch(e){console.error(e);}
 }
@@ -1451,6 +1474,74 @@ function exportRefis(){xlsxDownload((window._rfDet||[]).map(x=>({'Fecha Crédito
    ===================================================================== */
 let moMetric='pct';
 function setMoMetric(el){document.querySelectorAll('#moMetric .chip').forEach(c=>c.classList.toggle('on',c===el));moMetric=el.dataset.k;renderTramos();}
+/* =========================================================
+   COMPARATIVO DE MORA PROYECTADA (mes actual vs mes anterior)
+   ========================================================= */
+let cpModo='dia',_cmpRows=[],_cpCtx=null;
+function setCpModo(el){document.querySelectorAll('#cpModo .chip').forEach(c=>c.classList.toggle('on',c===el));cpModo=el.dataset.k;renderCmpMora();}
+function cpSnapsMes(m){return S.mora.filter(s=>s.id.slice(0,7)===m);}
+function cpSnapDia(lista,dia){let r=null;lista.forEach(s=>{if(+s.id.slice(8,10)<=dia)r=s;});return r||lista[0]||null;}
+function cpTramoZona(snap,t,cobId){if(!snap)return null;const o={si:0,sl:0,sc:0,sr:0};(snap.filas||[]).filter(f=>f.cal===t&&(!cobId||f.cob===cobId)&&COBS.some(c=>c.id===f.cob)).forEach(f=>{o.si+=f.si;o.sl+=f.sl;o.sc+=f.sc;o.sr+=f.sr;});return o.si?o:null;}
+function cpDl(a,b){if(a==null||b==null)return '<span class="mut">—</span>';const d=(a-b)*100;return `<span class="b ${d>0?'ok':d<0?'bad':'mut'}">${d>0?'▲':d<0?'▼':'='} ${fmt(Math.abs(d),2)} pp</span>`;}
+function renderCmpMora(){
+  const meses=[...new Set(S.mora.map(s=>s.id.slice(0,7)))].sort().reverse();
+  const sA=$('cpMesA'),sB=$('cpMesB'),sC=$('cmpCob');
+  const opt=m=>`<option value="${m}">${mesNombre(m)}</option>`;
+  const vA=sA.value,vB=sB.value,vC=sC.value;
+  sA.innerHTML=meses.length?meses.map(opt).join(''):'<option value="">Sin cortes</option>';
+  sA.value=meses.includes(vA)?vA:(meses.includes(S.mes)?S.mes:(meses[0]||''));
+  const ant=meses.filter(m=>m<sA.value);
+  sB.innerHTML=ant.length?ant.map(opt).join(''):'<option value="">Sin meses anteriores</option>';
+  sB.value=ant.includes(vB)?vB:(ant[0]||'');
+  sC.innerHTML='<option value="">Zona (todos)</option>'+COBS.map(c=>`<option value="${c.id}">${esc(c.corto)}</option>`).join('');sC.value=vC;
+  const mA=sA.value,mB=sB.value,cob=sC.value||'';
+  const LA=cpSnapsMes(mA),LB=cpSnapsMes(mB);
+  if(!LA.length||!LB.length){$('cpInfo').textContent='';$('cpKpis').innerHTML='<div class="info" style="grid-column:1/-1">'+(!LA.length?'Aún no hay cortes de mora proyectada.':'Necesitas cortes de un mes anterior para comparar (sube Mora_Proyectada_por_Cobrador de ese mes).')+'</div>';
+    $('tbCmpMora').innerHTML='';$('tbCpTramos').innerHTML='';$('cpTrSub').textContent='';mkChart('chComp',{type:'line',data:{labels:[],datasets:[]}});_cmpRows=[];return;}
+  const a=LA[LA.length-1],dia=+a.id.slice(8,10);
+  const b=cpModo==='cierre'?LB[LB.length-1]:cpSnapDia(LB,dia);
+  const cap=x=>x.charAt(0).toUpperCase()+x.slice(1),nA=cap(mesNombre(mA).split(' ')[0]),nB=cap(mesNombre(mB).split(' ')[0]);
+  const cA=nA.slice(0,3).toLowerCase(),cB=nB.slice(0,3).toLowerCase();
+  _cpCtx={a,b,nA,nB};
+  $('cpInfo').innerHTML=`${nA}: corte ${dmy(a.id)} · ${nB}: corte ${dmy(b.id)}${cpModo==='dia'?' (el más cercano al mismo día)':' (cierre del mes)'}`;
+  const zp=s=>cob?Object.assign({},moraTot(s,cob)||{},pctsF(moraTot(s,cob))):moraZona(s);
+  const za=zp(a)||{},zb=zp(b)||{};
+  const rows=COBS.map(c=>{const pa=pctsF(moraTot(a,c.id)),pb=pctsF(moraTot(b,c.id));return {c,pa,pb,d:(pa.pct!=null&&pb.pct!=null)?pa.pct-pb.pct:null};});
+  const mej=rows.filter(r=>r.d!=null&&r.d>0).length,con=rows.filter(r=>r.d!=null).length;
+  const kc=(ic,lb,vb,va,acc,meta)=>`<div class="card kpi" style="--accent:${acc}"><div class="ic">${ic}</div><div class="lb">${lb}</div>
+    <div style="display:flex;align-items:flex-end;gap:12px;margin:6px 0 2px"><div><div class="xs mut">${nB}</div><div class="vl" style="font-size:20px;color:#64748b;margin:0">${pctTxt(vb,2)}</div></div><div style="font-size:18px;color:#94a3b8;padding-bottom:3px">→</div><div><div class="xs mut">${nA}</div><div class="vl" style="margin:0">${pctTxt(va,2)}</div></div></div>
+    <div class="ft">${cpDl(va,vb)} · meta ${pctTxt(meta,2)}</div></div>`;
+  const dsi=(za.si&&zb.si)?(za.si-zb.si)/zb.si:null;
+  $('cpKpis').innerHTML=kc('✅','% Libera '+(cob?'':'zona'),zb.pl,za.pl,'#dcfce7',META_L)+kc('🛡️','% Contiene total '+(cob?'':'zona'),zb.pct,za.pct,'#fff1cc',META_C)+
+    kpiCard('💼','Saldo inicial',za.si?m0(za.si):'—',`${nB} ${zb.si?m0(zb.si):'—'}${dsi!=null?` · <span class="b ${dsi>=0?'ok':'bad'}">${dsi>=0?'▲':'▼'} ${fmt(Math.abs(dsi)*100,1)}%</span>`:''}`,null,null,'#dbe7ff')+
+    kpiCard('📊','Cobradores que mejoran',`${mej} de ${con}`,`en Contiene total vs ${nB.toLowerCase()}`,null,null,'#e0e7ff');
+  // gráfico día a día
+  const serie=L=>{const o={};L.forEach(s=>{const p=zp(s);if(p&&p.pl!=null)o[+s.id.slice(8,10)]=p;});return o;};
+  const SA=serie(LA),SB=serie(LB),dias=[...new Set([...Object.keys(SA),...Object.keys(SB)].map(Number))].sort((x,y)=>x-y);
+  const v=(o,k)=>dias.map(d=>o[d]&&o[d][k]!=null?+(o[d][k]*100).toFixed(2):null);
+  const meta=x=>dias.map(()=>+(x*100).toFixed(2));
+  mkChart('chComp',{type:'line',data:{labels:dias.map(String),datasets:[
+    {label:'C. total '+nA,data:v(SA,'pct'),borderColor:'#0a1f44',tension:.3,pointRadius:3,spanGaps:true},
+    {label:'C. total '+nB,data:v(SB,'pct'),borderColor:'rgba(10,31,68,.5)',borderDash:[6,4],tension:.3,pointRadius:2,spanGaps:true},
+    {label:'Libera '+nA,data:v(SA,'pl'),borderColor:'#16a34a',tension:.3,pointRadius:3,spanGaps:true},
+    {label:'Libera '+nB,data:v(SB,'pl'),borderColor:'rgba(22,163,74,.5)',borderDash:[6,4],tension:.3,pointRadius:2,spanGaps:true},
+    {label:'Meta C. total',data:meta(META_C),borderColor:'#e8a317',borderDash:[3,3],borderWidth:1.5,pointRadius:0},
+    {label:'Meta Libera',data:meta(META_L),borderColor:'#e8a317',borderDash:[3,3],borderWidth:1.5,pointRadius:0}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{title:t=>'Día '+t[0].label,label:c=>c.dataset.label+': '+fmt(c.raw,2)+'%'}}},scales:{y:{ticks:{callback:x=>x+'%'},beginAtZero:true},x:{title:{display:true,text:'Día del mes'},grid:{display:false}}}}});
+  // tramos
+  $('cpTrSub').textContent=(cob?esc((COBS.find(c=>c.id===cob)||{}).corto||''):'Cobradores del equipo')+' · '+(cpModo==='dia'?'al mismo día del mes':'cierre de mes');
+  const fl=(t,pa,pb,cls)=>`<tr${cls?` style="font-weight:800;background:#f4f7fc"`:''}><td class="b">${t}</td><td class="num">${pctTxt(pb.pl,2)}</td><td class="num b">${pctTxt(pa.pl,2)}</td><td class="num">${cpDl(pa.pl,pb.pl)}</td><td class="num">${pctTxt(pb.pct,2)}</td><td class="num b">${pctTxt(pa.pct,2)}</td><td class="num">${cpDl(pa.pct,pb.pct)}</td></tr>`;
+  $('tbCpTramos').innerHTML=`<thead><tr><th>Tramo</th><th class="num">Libera ${cB}</th><th class="num">Libera ${cA}</th><th class="num">Δ</th><th class="num">C. total ${cB}</th><th class="num">C. total ${cA}</th><th class="num">Δ</th></tr></thead><tbody>`+
+    TRAMOS.map(t=>fl(t,pctsF(cpTramoZona(a,t,cob)),pctsF(cpTramoZona(b,t,cob)))).join('')+'</tbody><tfoot>'+fl(cob?'Total':'Zona',za,zb,1)+'</tfoot>';
+  // por cobrador
+  rows.sort((x,y)=>(y.d??-9)-(x.d??-9));_cmpRows=rows;
+  $('tbCmpMora').innerHTML=`<thead><tr><th>Cobrador</th><th class="num">Libera ${cB}</th><th class="num">Libera ${cA}</th><th class="num">Δ Libera</th><th class="num">C. total ${cB}</th><th class="num">C. total ${cA}</th><th class="num">Δ C. total</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr${cob&&r.c.id===cob?' style="background:#fff8e1"':''}><td class="cobn nowrap">${esc(r.c.corto)}</td><td class="num">${pctTxt(r.pb.pl,2)}</td><td class="num b">${pctTxt(r.pa.pl,2)}</td><td class="num">${cpDl(r.pa.pl,r.pb.pl)}</td><td class="num">${pctTxt(r.pb.pct,2)}</td><td class="num b">${pctTxt(r.pa.pct,2)}</td><td class="num">${cpDl(r.pa.pct,r.pb.pct)}</td></tr>`).join('')+'</tbody>'+
+    (()=>{const A=moraZona(a)||{},B=moraZona(b)||{};return `<tfoot><tr style="font-weight:800;background:#f4f7fc"><td>ZONA (total archivo)</td><td class="num">${pctTxt(B.pl,2)}</td><td class="num">${pctTxt(A.pl,2)}</td><td class="num">${cpDl(A.pl,B.pl)}</td><td class="num">${pctTxt(B.pct,2)}</td><td class="num">${pctTxt(A.pct,2)}</td><td class="num">${cpDl(A.pct,B.pct)}</td></tr></tfoot>`;})();
+}
+function exportCmpMora(){if(!_cmpRows.length||!_cpCtx)return toast('No hay datos para exportar');const {a,b,nA,nB}=_cpCtx,p=x=>x!=null?+(x*100).toFixed(2):'';
+  xlsxDownload(_cmpRows.map(r=>({Cobrador:r.c.corto,[`% Libera ${nB}`]:p(r.pb.pl),[`% Libera ${nA}`]:p(r.pa.pl),'Δ Libera (pp)':(r.pa.pl!=null&&r.pb.pl!=null)?+((r.pa.pl-r.pb.pl)*100).toFixed(2):'',[`% C. total ${nB}`]:p(r.pb.pct),[`% C. total ${nA}`]:p(r.pa.pct),'Δ C. total (pp)':r.d!=null?+(r.d*100).toFixed(2):''})),`Comparativo_Mora_${a.id}_vs_${b.id}.xlsx`,'Comparativo');}
+
 function pctsF(f){if(!f||!f.si)return {pl:null,pc:null,pct:null};const pl=(f.sl+f.sr)/f.si,pc=f.sc/f.si;return {pl,pc,pct:pl+pc};}
 let mmTipo='L';
 function setMmTipo(el){document.querySelectorAll('#s-mora .chip[data-k="L"],#s-mora .chip[data-k="C"]').forEach(c=>c.classList.toggle('on',c===el));mmTipo=el.dataset.k;renderMetaMora();}
